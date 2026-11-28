@@ -13,11 +13,14 @@ class CheckoutService
      * Process checkout for multiple items with ACID compliance and row locking.
      *
      * @param  array<int, array{product_id: int, quantity: int}>  $items
+     * @param  (callable(Product, int): void)|null  $onItemProcessed
+     *         Hook internal untuk demo/tes: dipanggil setelah satu item selesai
+     *         diproses di dalam transaksi. Jangan dipakai di alur produksi.
      * @throws CheckoutException
      */
-    public function checkout(array $items): Transaction
+    public function checkout(array $items, ?callable $onItemProcessed = null): Transaction
     {
-        return DB::transaction(function () use ($items) {
+        return DB::transaction(function () use ($items, $onItemProcessed) {
             // 1. Gabungkan kuantitas untuk product_id yang sama jika ada
             $groupedQuantities = [];
             foreach ($items as $item) {
@@ -31,6 +34,7 @@ class CheckoutService
 
             $total = 0;
             $itemsToCreate = [];
+            $position = 0;
 
             // 3. Kunci baris dengan lockForUpdate() dan validasi ketersediaan stok
             foreach ($groupedQuantities as $productId => $quantity) {
@@ -65,6 +69,13 @@ class CheckoutService
                     'price_at_purchase' => $priceAtPurchase,
                     'subtotal' => $subtotal,
                 ];
+
+                $position++;
+
+                // Hook demo/tes: memungkinkan skenario konflik stok yang deterministik.
+                if ($onItemProcessed) {
+                    $onItemProcessed($product, $position);
+                }
             }
 
             // 4. Buat header transaksi
@@ -84,12 +95,18 @@ class CheckoutService
     /**
      * Simulate an online purchase that directly locks and reduces product stock.
      *
+     * @param  string|null  $connection  Koneksi database alternatif (dipakai demo
+     *                                   untuk mensimulasikan pembeli online sebagai
+     *                                   transaksi terpisah).
      * @throws CheckoutException
      */
-    public function simulateOnlinePurchase(int $productId, int $quantity): Product
+    public function simulateOnlinePurchase(int $productId, int $quantity, ?string $connection = null): Product
     {
-        return DB::transaction(function () use ($productId, $quantity) {
-            $product = Product::where('id', $productId)
+        $connection ??= config('database.default');
+
+        return DB::connection($connection)->transaction(function () use ($productId, $quantity, $connection) {
+            $product = Product::on($connection)
+                ->where('id', $productId)
                 ->lockForUpdate()
                 ->first();
 

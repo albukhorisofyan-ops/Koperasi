@@ -68,18 +68,19 @@ dan RULES.md sebelum mulai. Centang task hanya jika "Selesai jika" terpenuhi.
 - [X] **T17. Halaman Kelola Barang**
   Formulir tambah barang, ubah harga/nama, tombol tambah stok.
   Selesai jika: kasir bisa menambah barang dan stok dari UI.
-- [ ] **T18. Nonaktifkan barang (opsional)**
+- [X] **T18. Nonaktifkan barang (opsional)**
   PATCH /api/products/{id}/deactivate dan tombol di UI.
   Selesai jika: barang nonaktif hilang dari daftar jual, riwayat tetap utuh.
 
 ## Fase 5: Finalisasi dan Demo
-- [ ] **T19. Skenario demo edge case**
+- [X] **T19. Skenario demo edge case**
   Siapkan cara memicu skenario 30% saat presentasi (tombol atau skrip):
   checkout 5 barang, barang ke-4 diambil pembeli online di tengah proses.
   Selesai jika: demo bisa diulang dan hasilnya rollback dengan pesan jelas.
-- [ ] **T20. README**
+  Cara memicu: tombol di halaman `/demo` atau `php artisan demo:edge-case`.
+- [X] **T20. README**
   Cara instal, menjalankan, dan menguji.
   Selesai jika: orang lain bisa menjalankan proyek dari README.
-- [ ] **T21. Review akhir**
+- [X] **T21. Review akhir**
   Cek semua Acceptance Criteria di REQUIREMENTS.md dan commit terakhir.
   Selesai jika: semua kotak tercentang, repo bersih.

@@ -1,5 +1,8 @@
 # frontend
 
+> **Panduan proyek:** lihat [README utama](../README.md) untuk cara instal,
+> menjalankan backend + frontend, menguji, dan menjalankan demo.
+
 This template should help get you started developing with Vue 3 in Vite.
 
 ## Recommended IDE Setup

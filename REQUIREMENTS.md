@@ -51,14 +51,14 @@ barang ke-4 habis karena dibeli lewat pembelian online.
 - Dua checkout bersamaan untuk stok terakhir: hanya satu yang berhasil.
 
 ## 7. Acceptance Criteria
-- [ ] Checkout normal: stok berkurang sesuai jumlah, transaksi tercatat.
-- [ ] Checkout dengan 1 item stok habis: semua rollback, stok semua item utuh.
-- [ ] Dua request bersamaan saat stok sisa 1: satu sukses, satu ditolak.
-- [ ] Stok tidak pernah negatif dalam kondisi apa pun.
-- [ ] Total transaksi dihitung dari harga di database, bukan dari klien.
-- [ ] Input tidak valid ditolak dengan pesan error jelas.
-- [ ] Restock bersamaan dengan penjualan tidak menghilangkan salah satunya.
-- [ ] Barang yang pernah terjual tidak bisa dihapus permanen.
+- [X] Checkout normal: stok berkurang sesuai jumlah, transaksi tercatat.
+- [X] Checkout dengan 1 item stok habis: semua rollback, stok semua item utuh.
+- [X] Dua request bersamaan saat stok sisa 1: satu sukses, satu ditolak.
+- [X] Stok tidak pernah negatif dalam kondisi apa pun.
+- [X] Total transaksi dihitung dari harga di database, bukan dari klien.
+- [X] Input tidak valid ditolak dengan pesan error jelas.
+- [X] Restock bersamaan dengan penjualan tidak menghilangkan salah satunya.
+- [X] Barang yang pernah terjual tidak bisa dihapus permanen.
 
 ## 8. Batasan Teknis
 - Arsitektur 3-tier: Vue (klien), Laravel REST API (MVC), MySQL (InnoDB).

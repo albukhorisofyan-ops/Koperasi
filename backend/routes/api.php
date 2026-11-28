@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\DemoController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SimulationController;
 use App\Http\Controllers\TransactionController;
@@ -25,6 +26,9 @@ Route::patch('/products/{id}/deactivate', [ProductController::class, 'deactivate
 // Checkout & Simulation
 Route::post('/checkout', [CheckoutController::class, 'checkout']);
 Route::post('/simulate-online-purchase', [SimulationController::class, 'simulateOnlinePurchase']);
+
+// Demo edge case (T19)
+Route::post('/demo/edge-case', [DemoController::class, 'edgeCase']);
 
 // Transactions History
 Route::get('/transactions', [TransactionController::class, 'index']);

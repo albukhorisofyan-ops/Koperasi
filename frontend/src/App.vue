@@ -14,6 +14,7 @@ import { RouterView, RouterLink } from 'vue-router'
           <RouterLink to="/" class="nav-link" active-class="active">Kasir</RouterLink>
           <RouterLink to="/products" class="nav-link" active-class="active">Kelola Barang</RouterLink>
           <RouterLink to="/transactions" class="nav-link" active-class="active">Riwayat Transaksi</RouterLink>
+          <RouterLink to="/demo" class="nav-link" active-class="active">Demo Edge Case</RouterLink>
         </nav>
       </div>
     </header>

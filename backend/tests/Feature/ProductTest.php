@@ -307,4 +307,32 @@ class ProductTest extends TestCase
             'message' => 'Barang tidak ditemukan',
         ]);
     }
+
+    /**
+     * Acceptance Criteria: barang yang pernah terjual tidak bisa dihapus permanen.
+     * Foreign key transaction_items.product_id memakai restrictOnDelete.
+     */
+    public function test_product_with_sales_history_cannot_be_deleted_permanently(): void
+    {
+        $product = Product::create([
+            'name' => 'Barang Punya Riwayat',
+            'price' => 5000,
+            'stock' => 10,
+            'is_active' => true,
+        ]);
+
+        $transaction = Transaction::create(['total' => 5000]);
+
+        TransactionItem::create([
+            'transaction_id' => $transaction->id,
+            'product_id' => $product->id,
+            'quantity' => 1,
+            'price_at_purchase' => 5000,
+            'subtotal' => 5000,
+        ]);
+
+        $this->expectException(\Illuminate\Database\QueryException::class);
+
+        $product->delete();
+    }
 }

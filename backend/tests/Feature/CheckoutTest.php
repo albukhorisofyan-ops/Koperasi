@@ -5,12 +5,28 @@ namespace Tests\Feature;
 use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
+use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class CheckoutTest extends TestCase
 {
     use DatabaseTransactions;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->user = User::create([
+            'name'     => 'Admin Checkout Test',
+            'email'    => 'admin-checkout-' . uniqid() . '@koperasi.test',
+            'password' => Hash::make('password'),
+        ]);
+    }
 
     /**
      * 1. Tes checkout sukses: menyimpan transaksi dan mengurangi stok.
@@ -38,6 +54,7 @@ class CheckoutTest extends TestCase
             ],
         ];
 
+        Sanctum::actingAs($this->user);
         $response = $this->postJson('/api/checkout', $payload);
 
         $response->assertStatus(201);
@@ -106,6 +123,7 @@ class CheckoutTest extends TestCase
             ],
         ];
 
+        Sanctum::actingAs($this->user);
         $response = $this->postJson('/api/checkout', $payload);
 
         $response->assertStatus(409);
@@ -135,6 +153,7 @@ class CheckoutTest extends TestCase
             ],
         ];
 
+        Sanctum::actingAs($this->user);
         $response = $this->postJson('/api/checkout', $payload);
 
         $response->assertStatus(404);
@@ -150,6 +169,8 @@ class CheckoutTest extends TestCase
      */
     public function test_checkout_validates_invalid_input(): void
     {
+        Sanctum::actingAs($this->user);
+
         // Items kosong
         $response = $this->postJson('/api/checkout', ['items' => []]);
         $response->assertStatus(422);
@@ -208,6 +229,7 @@ class CheckoutTest extends TestCase
             'total' => 200,
         ];
 
+        Sanctum::actingAs($this->user);
         $response = $this->postJson('/api/checkout', $payload);
 
         $response->assertStatus(201);
@@ -235,6 +257,7 @@ class CheckoutTest extends TestCase
             ],
         ];
 
+        Sanctum::actingAs($this->user);
         $response = $this->postJson('/api/checkout', $payload);
 
         $response->assertStatus(409);

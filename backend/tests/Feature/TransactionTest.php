@@ -5,18 +5,36 @@ namespace Tests\Feature;
 use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
+use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class TransactionTest extends TestCase
 {
     use DatabaseTransactions;
 
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->user = User::create([
+            'name'     => 'Admin Transaction Test',
+            'email'    => 'admin-trx-' . uniqid() . '@koperasi.test',
+            'password' => Hash::make('password'),
+        ]);
+    }
+
     /**
      * 1. Tes menampilkan daftar riwayat transaksi beserta detail barang.
      */
     public function test_can_list_transactions_with_items(): void
     {
+        Sanctum::actingAs($this->user);
+
         $product = Product::create([
             'name' => 'Barang Riwayat Uji',
             'price' => 7000,
@@ -57,6 +75,8 @@ class TransactionTest extends TestCase
      */
     public function test_can_get_single_transaction_detail(): void
     {
+        Sanctum::actingAs($this->user);
+
         $productA = Product::create([
             'name' => 'Barang Detail A',
             'price' => 3000,
@@ -116,6 +136,8 @@ class TransactionTest extends TestCase
      */
     public function test_get_transaction_returns_404_when_not_found(): void
     {
+        Sanctum::actingAs($this->user);
+
         $response = $this->getJson('/api/transactions/999999');
 
         $response->assertStatus(404);

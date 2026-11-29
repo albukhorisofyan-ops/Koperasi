@@ -4,16 +4,33 @@ namespace Tests\Feature;
 
 use App\Models\Product;
 use App\Models\Transaction;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\Sanctum;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
 class RestockTest extends TestCase
 {
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->user = User::create([
+            'name'     => 'Admin Restock Test',
+            'email'    => 'admin-restock-' . uniqid() . '@koperasi.test',
+            'password' => Hash::make('password'),
+        ]);
+    }
     /**
      * 1. Tes restock normal: stok naik sesuai jumlah, bukan menimpa nilai lama.
      */
     public function test_restock_normal_increments_stock_and_does_not_overwrite(): void
     {
+        Sanctum::actingAs($this->user);
+
         $product = Product::create([
             'name' => 'Buku Gambar Uji T16',
             'price' => 10000,
@@ -57,6 +74,8 @@ class RestockTest extends TestCase
      */
     public function test_restock_fails_with_invalid_quantity(): void
     {
+        Sanctum::actingAs($this->user);
+
         $product = Product::create([
             'name' => 'Pulpen Uji T16',
             'price' => 3000,

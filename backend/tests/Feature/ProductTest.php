@@ -5,12 +5,28 @@ namespace Tests\Feature;
 use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
+use App\Models\User;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class ProductTest extends TestCase
 {
     use DatabaseTransactions;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->user = User::create([
+            'name'     => 'Admin Product Test',
+            'email'    => 'admin-product-' . uniqid() . '@koperasi.test',
+            'password' => Hash::make('password'),
+        ]);
+    }
 
     public function test_can_list_only_active_products(): void
     {
@@ -65,6 +81,8 @@ class ProductTest extends TestCase
      */
     public function test_can_create_new_product_with_valid_data(): void
     {
+        Sanctum::actingAs($this->user);
+
         $payload = [
             'name' => 'Spidol Papan Tulis',
             'price' => 8500,
@@ -97,6 +115,8 @@ class ProductTest extends TestCase
      */
     public function test_create_product_validates_input(): void
     {
+        Sanctum::actingAs($this->user);
+
         // Field kosong
         $response = $this->postJson('/api/products', []);
         $response->assertStatus(422);
@@ -117,6 +137,8 @@ class ProductTest extends TestCase
      */
     public function test_can_update_product_name_and_price(): void
     {
+        Sanctum::actingAs($this->user);
+
         $product = Product::create([
             'name' => 'Penggaris Plastik',
             'price' => 3000,
@@ -154,6 +176,8 @@ class ProductTest extends TestCase
      */
     public function test_update_product_returns_404_when_not_found(): void
     {
+        Sanctum::actingAs($this->user);
+
         $response = $this->putJson('/api/products/999999', [
             'name' => 'Nama Baru',
             'price' => 5000,
@@ -170,6 +194,8 @@ class ProductTest extends TestCase
      */
     public function test_can_restock_product_adds_to_current_stock(): void
     {
+        Sanctum::actingAs($this->user);
+
         $product = Product::create([
             'name' => 'Buku Gambar A4',
             'price' => 10000,
@@ -199,6 +225,8 @@ class ProductTest extends TestCase
      */
     public function test_restock_product_validates_quantity(): void
     {
+        Sanctum::actingAs($this->user);
+
         $product = Product::create([
             'name' => 'Penghapus Papan',
             'price' => 5000,
@@ -226,6 +254,8 @@ class ProductTest extends TestCase
      */
     public function test_restock_product_returns_404_when_not_found(): void
     {
+        Sanctum::actingAs($this->user);
+
         $response = $this->postJson('/api/products/999999/restock', [
             'quantity' => 5,
         ]);
@@ -241,6 +271,8 @@ class ProductTest extends TestCase
      */
     public function test_can_deactivate_product_and_it_disappears_from_sales_list_while_history_remains(): void
     {
+        Sanctum::actingAs($this->user);
+
         // 1. Buat produk aktif
         $product = Product::create([
             'name' => 'Barang Siap Nonaktif',
@@ -300,6 +332,8 @@ class ProductTest extends TestCase
      */
     public function test_deactivate_product_returns_404_when_not_found(): void
     {
+        Sanctum::actingAs($this->user);
+
         $response = $this->patchJson('/api/products/999999/deactivate');
 
         $response->assertStatus(404);

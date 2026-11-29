@@ -5,6 +5,9 @@ namespace Tests\Feature;
 use App\Models\Product;
 use App\Models\Transaction;
 use App\Models\TransactionItem;
+use App\Models\User;
+use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class DemoEdgeCaseTest extends TestCase
@@ -20,6 +23,8 @@ class DemoEdgeCaseTest extends TestCase
         '[DEMO] Barang 5',
     ];
 
+    private User $user;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -27,6 +32,12 @@ class DemoEdgeCaseTest extends TestCase
         if (! in_array(config('database.default'), ['mysql', 'mariadb'], true)) {
             $this->markTestSkipped('Demo edge case membutuhkan MySQL/MariaDB.');
         }
+
+        $this->user = User::create([
+            'name'     => 'Admin Demo Test',
+            'email'    => 'admin-demo-' . uniqid() . '@koperasi.test',
+            'password' => Hash::make('password'),
+        ]);
 
         $this->cleanupDemoData();
     }
@@ -43,6 +54,8 @@ class DemoEdgeCaseTest extends TestCase
      */
     public function test_demo_edge_case_rolls_back_and_can_be_repeated(): void
     {
+        Sanctum::actingAs($this->user);
+
         $first = $this->postJson('/api/demo/edge-case');
 
         $first->assertStatus(200)

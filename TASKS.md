@@ -84,3 +84,55 @@ dan RULES.md sebelum mulai. Centang task hanya jika "Selesai jika" terpenuhi.
 - [X] **T21. Review akhir**
   Cek semua Acceptance Criteria di REQUIREMENTS.md dan commit terakhir.
   Selesai jika: semua kotak tercentang, repo bersih.
+
+## Fase 6: Perubahan Peran (Admin/Kasir dan Pelanggan)
+- [X] **T22. Perbarui dokumen untuk peran baru**
+  Sesuaikan REQUIREMENTS.md, ARCHITECTURE.md, RULES.md, dan TASKS.md:
+  Admin/Kasir wajib login memakai Sanctum, Pelanggan tanpa login hanya melihat
+  katalog dan stok. Tambahkan T22-T27. `CheckoutService` tetap tidak diubah.
+  Selesai jika: keempat dokumen konsisten, T23-T27 tercatat, dan tidak ada kode
+  aplikasi yang diubah.
+
+- [ ] **T23. Backend autentikasi Sanctum dan proteksi route**
+  Sanctum sudah terpasang. Tambah `AuthController`, `AuthService`, dan
+  `LoginRequest`; buat `POST /api/login`, `POST /api/logout`, `GET /api/me`
+  (ganti route `/api/user` lama). Lindungi semua endpoint admin dengan
+  `auth:sanctum`, biarkan `GET /api/products` publik. Tambah `AdminUserSeeder`
+  (daftarkan di `DatabaseSeeder`) dengan email/password dari `.env`
+  (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) dan default demo
+  `admin@koperasi.test` / `password`. Beri rate limit pada login.
+  Selesai jika: login menghasilkan token Bearer, logout mencabut token, guest
+  mendapat 401 di endpoint admin, katalog tetap publik, dan `CheckoutService`
+  tidak berubah.
+
+- [ ] **T24. Tes autentikasi dan otorisasi backend**
+  Tes login sukses/gagal, logout, guest 401, katalog publik 200, dan password/
+  token tidak terekspos. Sesuaikan tes fitur lama (checkout, restock, produk,
+  transaksi, demo) agar memakai `actingAs()`/`Sanctum::actingAs()` tanpa
+  melemahkan middleware.
+  Selesai jika: semua tes lulus, termasuk seluruh tes checkout dan konflik stok.
+
+- [ ] **T25. Frontend login, auth state, dan route guard**
+  Buat halaman `/login`, `src/api/auth.js`, dan `src/composables/useAuth.js`.
+  Simpan token, validasi sesi lewat `GET /api/me` saat aplikasi dimuat,
+  suntikkan `Authorization: Bearer` di `src/api/client.js` hanya untuk request
+  admin (request publik seperti katalog tidak mengirim token), tangani 401
+  secara terpusat, lindungi route admin dengan guard, dan tambah tombol logout
+  di header.
+  Selesai jika: Admin/Kasir bisa login/logout, halaman admin tidak bisa dibuka
+  tanpa token, dan token tidak dikirim ke endpoint publik.
+
+- [ ] **T26. Halaman katalog publik dan penyesuaian area admin**
+  Jadikan `/` sebagai katalog publik read-only (nama, harga, stok) tanpa
+  keranjang/checkout. Pindahkan kasir ke `/kasir`, sesuaikan header/navigasi,
+  dan pastikan kelola barang, riwayat, serta demo hanya untuk Admin/Kasir.
+  Checkout tetap memakai `CheckoutService` tanpa perubahan.
+  Selesai jika: Pelanggan dapat melihat katalog tanpa login dan tidak menemukan
+  aksi checkout/kelola; Admin/Kasir tetap bisa checkout dan mengelola barang.
+
+- [ ] **T27. Tes end-to-end, README, dan review akhir**
+  Uji alur Pelanggan dan Admin/Kasir, perbarui README (akun demo, login,
+  endpoint publik/admin), dan cek Acceptance Criteria baru di REQUIREMENTS.md.
+  Pastikan `CheckoutService` tidak berubah.
+  Selesai jika: semua tes lulus, README akurat, acceptance criteria peran baru
+  tercentang, dan repo bersih.

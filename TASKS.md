@@ -112,7 +112,7 @@ dan RULES.md sebelum mulai. Centang task hanya jika "Selesai jika" terpenuhi.
   melemahkan middleware.
   Selesai jika: semua tes lulus, termasuk seluruh tes checkout dan konflik stok.
 
-- [ ] **T25. Frontend login, auth state, dan route guard**
+- [X] **T25. Frontend login, auth state, dan route guard**
   Buat halaman `/login`, `src/api/auth.js`, dan `src/composables/useAuth.js`.
   Simpan token, validasi sesi lewat `GET /api/me` saat aplikasi dimuat,
   suntikkan `Authorization: Bearer` di `src/api/client.js` hanya untuk request

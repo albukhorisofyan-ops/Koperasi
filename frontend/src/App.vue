@@ -13,7 +13,7 @@ async function handleLogout() {
 
 <template>
   <div class="app-layout">
-    <header v-if="route.name !== 'login'" class="app-header">
+    <header v-if="!['login', 'catalog'].includes(route.name)" class="app-header">
       <div class="header-content">
         <div class="brand">
           <span class="brand-icon">🏪</span>

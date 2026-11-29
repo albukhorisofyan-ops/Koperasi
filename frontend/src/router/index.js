@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { getToken, setUnauthorizedHandler } from '@/api/client'
 import LoginView from '@/views/LoginView.vue'
+import CatalogView from '@/views/CatalogView.vue'
 import CashierView from '@/views/CashierView.vue'
 import DemoView from '@/views/DemoView.vue'
 import HistoryView from '@/views/HistoryView.vue'
@@ -9,6 +10,11 @@ import ManageProductsView from '@/views/ManageProductsView.vue'
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: [
+    {
+      path: '/katalog',
+      name: 'catalog',
+      component: CatalogView,
+    },
     {
       path: '/login',
       name: 'login',

@@ -93,7 +93,7 @@ dan RULES.md sebelum mulai. Centang task hanya jika "Selesai jika" terpenuhi.
   Selesai jika: keempat dokumen konsisten, T23-T27 tercatat, dan tidak ada kode
   aplikasi yang diubah.
 
-- [ ] **T23. Backend autentikasi Sanctum dan proteksi route**
+- [X] **T23. Backend autentikasi Sanctum dan proteksi route**
   Sanctum sudah terpasang. Tambah `AuthController`, `AuthService`, dan
   `LoginRequest`; buat `POST /api/login`, `POST /api/logout`, `GET /api/me`
   (ganti route `/api/user` lama). Lindungi semua endpoint admin dengan

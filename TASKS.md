@@ -122,7 +122,7 @@ dan RULES.md sebelum mulai. Centang task hanya jika "Selesai jika" terpenuhi.
   Selesai jika: Admin/Kasir bisa login/logout, halaman admin tidak bisa dibuka
   tanpa token, dan token tidak dikirim ke endpoint publik.
 
-- [ ] **T26. Halaman katalog publik dan penyesuaian area admin**
+- [X] **T26. Halaman katalog publik dan penyesuaian area admin**
   Jadikan `/` sebagai katalog publik read-only (nama, harga, stok) tanpa
   keranjang/checkout. Pindahkan kasir ke `/kasir`, sesuaikan header/navigasi,
   dan pastikan kelola barang, riwayat, serta demo hanya untuk Admin/Kasir.

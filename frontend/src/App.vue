@@ -1,10 +1,19 @@
 <script setup>
-import { RouterView, RouterLink } from 'vue-router'
+import { RouterView, RouterLink, useRoute, useRouter } from 'vue-router'
+import { logout } from '@/api/auth'
+
+const route = useRoute()
+const router = useRouter()
+
+async function handleLogout() {
+  await logout()
+  router.push({ name: 'login' })
+}
 </script>
 
 <template>
   <div class="app-layout">
-    <header class="app-header">
+    <header v-if="route.name !== 'login'" class="app-header">
       <div class="header-content">
         <div class="brand">
           <span class="brand-icon">🏪</span>
@@ -14,7 +23,7 @@ import { RouterView, RouterLink } from 'vue-router'
           <RouterLink to="/" class="nav-link" active-class="active">Kasir</RouterLink>
           <RouterLink to="/products" class="nav-link" active-class="active">Kelola Barang</RouterLink>
           <RouterLink to="/transactions" class="nav-link" active-class="active">Riwayat Transaksi</RouterLink>
-          <RouterLink to="/demo" class="nav-link" active-class="active">Demo Edge Case</RouterLink>
+          <button type="button" class="logout-btn" @click="handleLogout">Keluar</button>
         </nav>
       </div>
     </header>
@@ -78,6 +87,7 @@ body {
 
 .nav-links {
   display: flex;
+  align-items: center;
   gap: 16px;
 }
 
@@ -100,6 +110,24 @@ body {
   color: #2563eb;
   background-color: #eff6ff;
   font-weight: 600;
+}
+
+.logout-btn {
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #64748b;
+  font-size: 0.95rem;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.logout-btn:hover {
+  color: #991b1b;
+  background-color: #fef2f2;
+  border-color: #fecaca;
 }
 
 .app-main {

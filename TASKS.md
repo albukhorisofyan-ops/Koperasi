@@ -105,7 +105,7 @@ dan RULES.md sebelum mulai. Centang task hanya jika "Selesai jika" terpenuhi.
   mendapat 401 di endpoint admin, katalog tetap publik, dan `CheckoutService`
   tidak berubah.
 
-- [ ] **T24. Tes autentikasi dan otorisasi backend**
+- [X] **T24. Tes autentikasi dan otorisasi backend**
   Tes login sukses/gagal, logout, guest 401, katalog publik 200, dan password/
   token tidak terekspos. Sesuaikan tes fitur lama (checkout, restock, produk,
   transaksi, demo) agar memakai `actingAs()`/`Sanctum::actingAs()` tanpa

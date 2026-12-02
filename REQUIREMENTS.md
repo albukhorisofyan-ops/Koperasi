@@ -122,15 +122,15 @@ barang ke-4 habis karena dibeli lewat simulasi pembelian online.
 - [X] Barang yang pernah terjual tidak bisa dihapus permanen.
 
 ### 7.2 Peran dan Autentikasi (target T23-T27)
-- [ ] Pelanggan dapat melihat daftar barang dan stok tanpa login.
-- [ ] Admin/Kasir wajib login untuk checkout, kelola barang, dan riwayat.
-- [ ] Login dengan kredensial benar menghasilkan token Sanctum.
-- [ ] Login dengan kredensial salah ditolak dengan pesan umum.
-- [ ] Logout mencabut token; request berikutnya dengan token itu mendapat 401.
-- [ ] Guest mendapat 401 pada semua endpoint Admin/Kasir.
-- [ ] Password dan token tidak pernah muncul di response data user.
-- [ ] Tidak ada registrasi publik dan tidak ada kolom role di database.
-- [ ] `CheckoutService` tidak berubah dan seluruh tes checkout lama tetap lulus
+- [X] Pelanggan dapat melihat daftar barang dan stok tanpa login.
+- [X] Admin/Kasir wajib login untuk checkout, kelola barang, dan riwayat.
+- [X] Login dengan kredensial benar menghasilkan token Sanctum.
+- [X] Login dengan kredensial salah ditolak dengan pesan umum.
+- [X] Logout mencabut token; request berikutnya dengan token itu mendapat 401.
+- [X] Guest mendapat 401 pada semua endpoint Admin/Kasir.
+- [X] Password dan token tidak pernah muncul di response data user.
+- [X] Tidak ada registrasi publik dan tidak ada kolom role di database.
+- [X] `CheckoutService` tidak berubah dan seluruh tes checkout lama tetap lulus
       setelah autentikasi ditambahkan.
 
 ## 8. Batasan Teknis

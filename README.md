@@ -51,7 +51,9 @@ Akun Admin/Kasir dibuat oleh seeder (`php artisan migrate --seed`):
 - Email: `admin@koperasi.test`
 - Password: `password`
 
-Ganti password ini jika aplikasi dipakai di luar demo.
+Kredensial default ini dapat diubah melalui variabel `ADMIN_NAME`, `ADMIN_EMAIL`,
+dan `ADMIN_PASSWORD` di `backend/.env`. Tidak ada registrasi publik; ganti
+password default jika aplikasi dipakai di luar demo.
 
 ## Teknologi
 
@@ -72,8 +74,8 @@ Koperasi/
 │   │   ├── Console/Commands/   # Perintah artisan (termasuk demo:edge-case)
 │   │   ├── Http/Controllers/   # Controller tipis
 │   │   ├── Http/Requests/      # Validasi input
-│   │   ├── Models/             # Product, Transaction, TransactionItem
-│   │   └── Services/           # CheckoutService, ProductService, DemoService
+│   │   ├── Models/             # User, Product, Transaction, TransactionItem
+│   │   └── Services/           # AuthService, CheckoutService, ProductService, TransactionService, DemoService
 │   ├── database/
 │   │   ├── migrations/
 │   │   └── seeders/
@@ -83,6 +85,7 @@ Koperasi/
 │   └── src/
 │       ├── api/        # Semua pemanggilan API (termasuk login dan token)
 │       ├── composables/ # State keranjang
+│       ├── router/     # Rute publik, admin, dan route guard
 │       └── views/      # Login, Katalog, Kasir, Kelola Barang, Riwayat, Demo
 ├── ARCHITECTURE.md
 ├── REQUIREMENTS.md
@@ -244,6 +247,7 @@ php artisan test --filter=ConcurrencyTest
 php artisan test --filter=RestockTest
 php artisan test --filter=DemoEdgeCaseTest
 php artisan test --filter=AuthTest
+php artisan test --filter=EndToEndFlowTest
 ```
 
 > Tes menggunakan database yang dikonfigurasi di `.env`. Jangan arahkan ke
@@ -329,8 +333,10 @@ Base URL: `http://127.0.0.1:8000/api`
 
 | Method | Endpoint | Akses | Fungsi |
 |---|---|---|---|
-| POST | `/login` | Publik | Login, mengembalikan token |
-| POST | `/logout` | Login | Keluar |
+| GET | `/ping` | Publik | Cek status server API |
+| POST | `/login` | Publik | Login, mengembalikan token (rate limit) |
+| GET | `/me` | Login | Profil Admin/Kasir yang sedang login |
+| POST | `/logout` | Login | Keluar dan cabut token aktif |
 | GET | `/products` | Publik | Daftar barang aktif dan stok |
 | POST | `/products` | Login | Tambah barang baru |
 | PUT | `/products/{id}` | Login | Ubah nama atau harga barang |
@@ -421,7 +427,7 @@ curl -X POST http://127.0.0.1:8000/api/products/1/restock \
 
 ## Catatan
 
-- Login memakai token Sanctum. Endpoint selain `GET /api/products` dan `POST /api/login` membutuhkan token.
+- Login memakai token Sanctum. Endpoint selain `GET /api/ping`, `GET /api/products`, dan `POST /api/login` membutuhkan token.
 - File `.env` berisi kredensial dan tidak boleh di-commit.
 - Transaksi yang sudah tersimpan tidak boleh diubah atau dihapus.
 - Barang yang pernah terjual tidak dihapus permanen; gunakan fitur nonaktifkan.

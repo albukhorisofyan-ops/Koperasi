@@ -126,6 +126,15 @@ class AuthTest extends TestCase
         $logoutResponse->assertStatus(200);
         $logoutResponse->assertJson(['message' => 'Logout berhasil']);
 
+        // Pastikan token benar-benar terhapus dari database
+        $this->assertDatabaseMissing('personal_access_tokens', [
+            'tokenable_id' => $user->id,
+        ]);
+
+        // Reset cache guard in-memory pada proses PHPUnit agar request berikutnya
+        // benar-benar memvalidasi ulang Bearer token dari database seperti HTTP nyata.
+        $this->app['auth']->forgetGuards();
+
         // 3. Setelah logout, GET /api/me harus mengembalikan 401 (token sudah dicabut)
         $meResponse = $this->withToken($token)->getJson('/api/me');
         $meResponse->assertStatus(401);

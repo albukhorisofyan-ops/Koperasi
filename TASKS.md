@@ -130,7 +130,7 @@ dan RULES.md sebelum mulai. Centang task hanya jika "Selesai jika" terpenuhi.
   Selesai jika: Pelanggan dapat melihat katalog tanpa login dan tidak menemukan
   aksi checkout/kelola; Admin/Kasir tetap bisa checkout dan mengelola barang.
 
-- [ ] **T27. Tes end-to-end, README, dan review akhir**
+- [X] **T27. Tes end-to-end, README, dan review akhir**
   Uji alur Pelanggan dan Admin/Kasir, perbarui README (akun demo, login,
   endpoint publik/admin), dan cek Acceptance Criteria baru di REQUIREMENTS.md.
   Pastikan `CheckoutService` tidak berubah.

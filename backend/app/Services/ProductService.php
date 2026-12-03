@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Order;
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -9,15 +10,23 @@ use Illuminate\Support\Facades\DB;
 class ProductService
 {
     /**
-     * Get list of all active products.
+     * Get list of all active products along with the quantity currently ordered (menunggu).
      *
      * @return Collection<int, Product>
      */
     public function getActiveProducts(): Collection
     {
         return Product::where('is_active', true)
+            ->withSum(['orderItems as dipesan' => function ($query) {
+                $query->whereHas('order', function ($orderQuery) {
+                    $orderQuery->where('status', Order::STATUS_MENUNGGU);
+                });
+            }], 'quantity')
             ->orderBy('id', 'asc')
-            ->get();
+            ->get()
+            ->each(function (Product $product): void {
+                $product->setAttribute('dipesan', (int) ($product->dipesan ?? 0));
+            });
     }
 
     /**

@@ -44,6 +44,9 @@ class EndToEndFlowTest extends TestCase
             ['POST', '/api/checkout'],
             ['GET', '/api/transactions'],
             ['GET', '/api/transactions/1'],
+            ['GET', '/api/orders'],
+            ['PATCH', '/api/orders/1/pickup'],
+            ['PATCH', '/api/orders/1/cancel'],
             ['POST', '/api/simulate-online-purchase'],
             ['POST', '/api/demo/edge-case'],
         ];

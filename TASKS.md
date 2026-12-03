@@ -143,10 +143,10 @@ dan RULES.md sebelum mulai. Centang task hanya jika "Selesai jika" terpenuhi.
 - [X] **T29. Tabel dan model pesanan**
   `orders` dan `order_items`, model Order dan OrderItem.
   Selesai jika: migrasi berjalan, relasi model berfungsi.
-- [ ] **T30. Buat pesanan (publik) dan tesnya**
+- [X] **T30. Buat pesanan (publik) dan tesnya**
   POST /api/orders, OrderService, validasi, throttle.
   Selesai jika: stok berkurang, dua pesanan berebut stok terakhir hanya satu berhasil.
-- [ ] **T31. Endpoint kasir dan tesnya**
+- [X] **T31. Endpoint kasir dan tesnya**
   Daftar pesanan, tandai diambil, batalkan.
   Selesai jika: diambil membuat transaksi tanpa mengurangi stok, batal mengembalikan stok sekali.
 - [ ] **T32. Halaman pelanggan: pesan**

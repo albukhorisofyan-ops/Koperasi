@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DemoController;
+use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SimulationController;
 use App\Http\Controllers\TransactionController;
@@ -12,8 +13,11 @@ Route::get('/ping', function () {
     return response()->json(['message' => 'koperasi api ok']);
 });
 
-// Public catalog (Pelanggan)
+// Public catalog & online pre-orders (Pelanggan)
 Route::get('/products', [ProductController::class, 'index']);
+Route::post('/orders', [OrderController::class, 'store'])
+    ->middleware('throttle:10,1');
+Route::get('/orders/{code}', [OrderController::class, 'show']);
 
 // Admin/Kasir authentication
 Route::post('/login', [AuthController::class, 'login'])
@@ -40,4 +44,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Transactions History
     Route::get('/transactions', [TransactionController::class, 'index']);
     Route::get('/transactions/{id}', [TransactionController::class, 'show']);
+
+    // Online Orders Management (Admin/Kasir)
+    Route::get('/orders', [OrderController::class, 'index']);
+    Route::patch('/orders/{id}/pickup', [OrderController::class, 'pickup']);
+    Route::patch('/orders/{id}/cancel', [OrderController::class, 'cancel']);
 });

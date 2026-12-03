@@ -126,3 +126,19 @@ Rujukan: REQUIREMENTS.md, ARCHITECTURE.md, TASKS.md.
    `CheckoutService`.
 5. Jangan mengubah aturan stok, locking, atau perhitungan total.
 6. Jangan commit `.env`, token, atau kredensial.
+
+## 7. Aturan Pesanan Online
+1. Semua perubahan stok dari pesanan WAJIB di dalam `DB::transaction()` dengan
+   `lockForUpdate()`, item diurutkan berdasarkan product_id.
+2. Tandai diambil dan batalkan WAJIB mengunci baris pesanan dan memeriksa
+   status `menunggu` di dalam transaksi (mencegah proses ganda).
+3. Tandai diambil tidak boleh mengurangi stok. Batalkan mengembalikan stok
+   tepat satu kali.
+4. Harga dihitung di backend. Jangan percaya harga dari klien.
+5. Endpoint publik pesanan wajib memakai throttle dan validasi batas
+   (maks 5 jenis barang, 10 pcs per barang).
+6. Data pesanan hanya dibuka lewat kode pesanan. Jangan sediakan daftar
+   pesanan untuk publik.
+7. `CheckoutService` tidak boleh diubah oleh pekerjaan pesanan.
+8. Tes pesanan wajib mencakup: dua pesanan berebut stok terakhir, batal dua
+   kali, dan pesanan versus checkout kasir.

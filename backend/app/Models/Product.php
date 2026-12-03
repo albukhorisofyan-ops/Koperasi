@@ -43,4 +43,12 @@ class Product extends Model
     {
         return $this->hasMany(TransactionItem::class);
     }
+
+    /**
+     * Get the order items for the product.
+     */
+    public function orderItems(): HasMany
+    {
+        return $this->hasMany(OrderItem::class);
+    }
 }

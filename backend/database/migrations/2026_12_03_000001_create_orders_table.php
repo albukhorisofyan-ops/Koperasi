@@ -1,0 +1,38 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('orders', function (Blueprint $table) {
+            $table->id();
+            $table->string('code', 32)->unique();
+            $table->string('customer_name');
+            $table->string('customer_phone', 20);
+            $table->enum('status', ['menunggu', 'diambil', 'dibatalkan'])
+                ->default('menunggu')
+                ->index();
+            $table->integer('total');
+            $table->foreignId('transaction_id')
+                ->nullable()
+                ->constrained('transactions')
+                ->nullOnDelete();
+            $table->timestamps();
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('orders');
+    }
+};

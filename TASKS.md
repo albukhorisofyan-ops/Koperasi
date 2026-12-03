@@ -136,3 +136,24 @@ dan RULES.md sebelum mulai. Centang task hanya jika "Selesai jika" terpenuhi.
   Pastikan `CheckoutService` tidak berubah.
   Selesai jika: semua tes lulus, README akurat, acceptance criteria peran baru
   tercentang, dan repo bersih.
+
+  ## Fase 6: Pesanan Online
+- [x] **T28. Perbarui dokumen** (REQUIREMENTS, ARCHITECTURE, RULES, TASKS).
+  Selesai jika: dokumen memuat bagian pesanan online.
+- [X] **T29. Tabel dan model pesanan**
+  `orders` dan `order_items`, model Order dan OrderItem.
+  Selesai jika: migrasi berjalan, relasi model berfungsi.
+- [ ] **T30. Buat pesanan (publik) dan tesnya**
+  POST /api/orders, OrderService, validasi, throttle.
+  Selesai jika: stok berkurang, dua pesanan berebut stok terakhir hanya satu berhasil.
+- [ ] **T31. Endpoint kasir dan tesnya**
+  Daftar pesanan, tandai diambil, batalkan.
+  Selesai jika: diambil membuat transaksi tanpa mengurangi stok, batal mengembalikan stok sekali.
+- [ ] **T32. Halaman pelanggan: pesan**
+  Tombol pesan, formulir nama dan WA, kode pesanan, tampilan "dipesan" di katalog.
+  Selesai jika: pelanggan bisa memesan dari /katalog.
+- [ ] **T33. Halaman Pesanan untuk kasir**
+  Daftar pesanan, tombol tandai diambil dan batalkan.
+  Selesai jika: kasir dapat memproses pesanan dari layar.
+- [ ] **T34. Perbarui demo dan README**
+  Selesai jika: demo pelanggan versus kasir dapat diulang.

@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { apiClient } from '@/api/client'
+import ProductImage from '@/utils/productImage'
 
 const products = ref([])
 const search = ref('')
@@ -57,7 +58,6 @@ function statusOf(stock) {
           <p>Daftar barang dan stok</p>
         </div>
       </div>
-      <router-link to="/login" class="staff-link">Masuk Admin/Kasir</router-link>
     </header>
 
     <main class="catalog-main">
@@ -74,6 +74,7 @@ function statusOf(stock) {
 
       <div v-else class="grid">
         <article v-for="product in filtered" :key="product.id" class="card">
+          <ProductImage :name="product.name" />
           <h2>{{ product.name }}</h2>
           <p class="price">{{ formatRupiah(product.price) }}</p>
           <div class="stock-row">
@@ -110,12 +111,6 @@ function statusOf(stock) {
 .icon { font-size: 1.75rem; }
 h1 { margin: 0; font-size: 1.25rem; color: #0f172a; }
 .catalog-title p { margin: 0; color: #64748b; font-size: 0.85rem; }
-.staff-link {
-  font-size: 0.875rem;
-  color: #2563eb;
-  text-decoration: none;
-  font-weight: 600;
-}
 .catalog-main {
   max-width: 1100px;
   margin: 0 auto;
@@ -140,6 +135,36 @@ h1 { margin: 0; font-size: 1.25rem; color: #0f172a; }
   border: 1px solid #e2e8f0;
   border-radius: 14px;
   padding: 16px;
+}
+.product-image {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  background: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.product-image :deep(.product-image-file) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.product-image :deep(.product-image-placeholder) {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #475569;
+  font-size: 1.5rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 .card h2 { margin: 0 0 8px; font-size: 1.05rem; color: #0f172a; }
 .price { margin: 0 0 12px; color: #059669; font-weight: 700; font-size: 1.25rem; }

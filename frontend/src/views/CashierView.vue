@@ -2,6 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import { productApi, checkoutApi } from '@/api'
 import { useCart } from '@/composables/useCart'
+import ProductImage from '@/utils/productImage'
 
 const products = ref([])
 const loading = ref(false)
@@ -167,6 +168,7 @@ onMounted(() => {
           class="product-card"
           :class="{ 'out-of-stock': product.stock === 0 }"
         >
+          <ProductImage :name="product.name" />
           <div class="product-info">
             <h3 class="product-name">{{ product.name }}</h3>
             <div class="product-price">{{ formatRupiah(product.price) }}</div>
@@ -527,6 +529,39 @@ onMounted(() => {
 .product-card.out-of-stock {
   opacity: 0.65;
   background-color: #f9fafb;
+}
+
+.product-image {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  margin-bottom: 12px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  background-color: #f3f4f6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.product-image :deep(.product-image-file) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.product-image :deep(.product-image-placeholder) {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background-color: #e5e7eb;
+  color: #4b5563;
+  font-size: 1.5rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .product-name {

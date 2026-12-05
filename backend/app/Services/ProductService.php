@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Models\Product;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class ProductService
 {
@@ -23,7 +25,7 @@ class ProductService
     /**
      * Create a new product.
      *
-     * @param  array{name: string, price: int, stock: int}  $data
+     * @param  array{name: string, price: int, stock: int, image_path?: string}  $data
      */
     public function createProduct(array $data): Product
     {
@@ -32,6 +34,7 @@ class ProductService
             'price' => (int) $data['price'],
             'stock' => (int) $data['stock'],
             'is_active' => true,
+            'image_path' => $data['image_path'] ?? null,
         ]);
     }
 
@@ -83,6 +86,30 @@ class ProductService
 
             return $product;
         });
+    }
+
+    /**
+     * Replace a product image and delete the previous file.
+     */
+    public function updateProductImage(int $id, UploadedFile $image): ?Product
+    {
+        $product = Product::find($id);
+
+        if (!$product) {
+            return null;
+        }
+
+        $oldPath = $product->image_path;
+        $newPath = $image->store('products', 'public');
+
+        $product->image_path = $newPath;
+        $product->save();
+
+        if ($oldPath && $oldPath !== $newPath) {
+            Storage::disk('public')->delete($oldPath);
+        }
+
+        return $product;
     }
 
     /**

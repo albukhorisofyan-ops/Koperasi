@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\RestockProductRequest;
 use App\Http\Requests\StoreProductRequest;
+use App\Http\Requests\UpdateProductImageRequest;
 use App\Http\Requests\UpdateProductRequest;
 use App\Services\ProductService;
 use Illuminate\Http\JsonResponse;
@@ -29,12 +30,38 @@ class ProductController extends Controller
      */
     public function store(StoreProductRequest $request): JsonResponse
     {
-        $product = $this->productService->createProduct($request->validated());
+        $data = $request->validated();
+        unset($data['image']);
+
+        if ($request->hasFile('image')) {
+            $data['image_path'] = $request->file('image')->store('products', 'public');
+        }
+
+        $product = $this->productService->createProduct($data);
 
         return response()->json([
             'message' => 'Barang berhasil ditambahkan',
             'data' => $product,
         ], 201);
+    }
+
+    /**
+     * Replace the specified product image.
+     */
+    public function updateImage(UpdateProductImageRequest $request, int $id): JsonResponse
+    {
+        $product = $this->productService->updateProductImage($id, $request->file('image'));
+
+        if (!$product) {
+            return response()->json([
+                'message' => 'Barang tidak ditemukan',
+            ], 404);
+        }
+
+        return response()->json([
+            'message' => 'Gambar barang berhasil diperbarui',
+            'data' => $product,
+        ], 200);
     }
 
     /**

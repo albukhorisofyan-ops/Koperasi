@@ -168,7 +168,7 @@ onMounted(() => {
           class="product-card"
           :class="{ 'out-of-stock': product.stock === 0 }"
         >
-          <ProductImage :name="product.name" />
+          <ProductImage :name="product.name" :image-url="product.image_url" />
           <div class="product-info">
             <h3 class="product-name">{{ product.name }}</h3>
             <div class="product-price">{{ formatRupiah(product.price) }}</div>

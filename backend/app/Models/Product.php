@@ -20,7 +20,27 @@ class Product extends Model
         'price',
         'stock',
         'is_active',
+        'image_path',
     ];
+
+    /**
+     * The accessors to append to the model's array form.
+     *
+     * @var list<string>
+     */
+    protected $appends = [
+        'image_url',
+    ];
+
+    /**
+     * Get the relative URL for the product image.
+     */
+    public function getImageUrlAttribute(): ?string
+    {
+        return $this->image_path
+            ? '/storage/' . ltrim($this->image_path, '/')
+            : null;
+    }
 
     /**
      * Get the attributes that should be cast.

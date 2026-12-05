@@ -13,12 +13,28 @@ export const productApi = {
   /**
    * Menambah barang baru ke database.
    * Endpoint: POST /api/products
-   * @param {{ name: string, price: number, stock: number }} data
+   * @param {{ name: string, price: number, stock: number } | FormData} data
    */
   createProduct(data) {
     return apiClient('/products', {
       method: 'POST',
-      body: JSON.stringify(data),
+      body: data instanceof FormData ? data : JSON.stringify(data),
+    });
+  },
+
+  /**
+   * Mengunggah atau mengganti gambar barang.
+   * Endpoint: POST /api/products/{id}/image
+   * @param {number|string} id
+   * @param {File} file
+   */
+  uploadProductImage(id, file) {
+    const formData = new FormData();
+    formData.append('image', file);
+
+    return apiClient(`/products/${id}/image`, {
+      method: 'POST',
+      body: formData,
     });
   },
 

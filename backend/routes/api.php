@@ -26,6 +26,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Products & Management
     Route::post('/products', [ProductController::class, 'store']);
+    Route::post('/products/{id}/image', [ProductController::class, 'updateImage']);
     Route::put('/products/{id}', [ProductController::class, 'update']);
     Route::post('/products/{id}/restock', [ProductController::class, 'restock']);
     Route::patch('/products/{id}/deactivate', [ProductController::class, 'deactivate']);

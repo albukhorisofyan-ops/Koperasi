@@ -25,6 +25,7 @@ class StoreProductRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'price' => ['required', 'integer', 'min:1'],
             'stock' => ['required', 'integer', 'min:0'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 
@@ -43,6 +44,9 @@ class StoreProductRequest extends FormRequest
             'stock.required' => 'Stok awal harus diisi.',
             'stock.integer' => 'Stok awal harus berupa bilangan bulat.',
             'stock.min' => 'Stok awal tidak boleh negatif.',
+            'image.image' => 'File harus berupa gambar.',
+            'image.mimes' => 'Gambar harus berformat JPG, JPEG, PNG, atau WEBP.',
+            'image.max' => 'Ukuran gambar maksimal 2 MB.',
         ];
     }
 }

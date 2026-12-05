@@ -26,6 +26,16 @@ export function productImageCandidates(name) {
 }
 
 /**
+ * Daftar URL gambar: gambar unggahan lebih dulu, lalu file statis berdasarkan nama.
+ */
+export function productImageUrls(name, imageUrl = '') {
+  const uploaded = String(imageUrl ?? '').trim()
+  const staticUrls = productImageCandidates(name)
+
+  return uploaded ? [uploaded, ...staticUrls] : staticUrls
+}
+
+/**
  * Huruf awal nama barang untuk placeholder.
  */
 export function productInitial(name) {
@@ -49,14 +59,18 @@ const ProductImage = {
       type: String,
       default: '',
     },
+    imageUrl: {
+      type: String,
+      default: '',
+    },
   },
   setup(props) {
-    const candidates = computed(() => productImageCandidates(props.name))
+    const candidates = computed(() => productImageUrls(props.name, props.imageUrl))
     const candidateIndex = ref(0)
     const failed = ref(false)
 
     watch(
-      () => props.name,
+      () => [props.name, props.imageUrl],
       () => {
         candidateIndex.value = 0
         failed.value = false

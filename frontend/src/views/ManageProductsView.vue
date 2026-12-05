@@ -16,6 +16,22 @@ const newProduct = ref({
 })
 const isSubmittingNew = ref(false)
 const createError = ref(null)
+const newImageInput = ref(null)
+const newImageFile = ref(null)
+const newImagePreview = ref('')
+
+// Modal Ganti Gambar
+const imageModal = ref({
+  open: false,
+  id: null,
+  name: '',
+  currentUrl: '',
+  loading: false,
+  error: null,
+})
+const imageInput = ref(null)
+const imageFile = ref(null)
+const imagePreview = ref('')
 
 // Modal Ubah Barang (Edit)
 const editModal = ref({
@@ -87,6 +103,79 @@ const showSuccess = (msg) => {
   }, 4000)
 }
 
+const revokePreview = (previewRef) => {
+  if (previewRef.value) {
+    URL.revokeObjectURL(previewRef.value)
+    previewRef.value = ''
+  }
+}
+
+const clearNewImage = () => {
+  revokePreview(newImagePreview)
+  newImageFile.value = null
+  if (newImageInput.value) newImageInput.value.value = ''
+}
+
+const handleNewImageChange = (event) => {
+  const file = event.target.files?.[0] || null
+  revokePreview(newImagePreview)
+  newImageFile.value = file
+  newImagePreview.value = file ? URL.createObjectURL(file) : ''
+}
+
+const clearImageSelection = () => {
+  revokePreview(imagePreview)
+  imageFile.value = null
+  if (imageInput.value) imageInput.value.value = ''
+}
+
+const handleImageChange = (event) => {
+  const file = event.target.files?.[0] || null
+  revokePreview(imagePreview)
+  imageFile.value = file
+  imagePreview.value = file ? URL.createObjectURL(file) : ''
+}
+
+const openImageModal = (product) => {
+  clearImageSelection()
+  imageModal.value = {
+    open: true,
+    id: product.id,
+    name: product.name,
+    currentUrl: product.image_url || '',
+    loading: false,
+    error: null,
+  }
+}
+
+const closeImageModal = () => {
+  imageModal.value.open = false
+  clearImageSelection()
+}
+
+const handleUploadImage = async () => {
+  imageModal.value.error = null
+
+  if (!imageFile.value) {
+    imageModal.value.error = 'Pilih file gambar terlebih dahulu.'
+    return
+  }
+
+  imageModal.value.loading = true
+  try {
+    await productApi.uploadProductImage(imageModal.value.id, imageFile.value)
+
+    showSuccess(`Gambar barang "${imageModal.value.name}" berhasil diperbarui!`)
+    closeImageModal()
+
+    await fetchProducts()
+  } catch (err) {
+    imageModal.value.error = err.message || 'Gagal mengunggah gambar barang.'
+  } finally {
+    imageModal.value.loading = false
+  }
+}
+
 /**
  * Handle submit tambah barang baru
  */
@@ -108,14 +197,24 @@ const handleCreateProduct = async () => {
 
   isSubmittingNew.value = true
   try {
-    await productApi.createProduct({
+    const payload = {
       name: newProduct.value.name.trim(),
       price: parseInt(newProduct.value.price, 10),
       stock: parseInt(newProduct.value.stock, 10),
-    })
+    }
+
+    if (newImageFile.value) {
+      const formData = new FormData()
+      Object.entries(payload).forEach(([key, value]) => formData.append(key, value))
+      formData.append('image', newImageFile.value)
+      await productApi.createProduct(formData)
+    } else {
+      await productApi.createProduct(payload)
+    }
 
     showSuccess(`Barang "${newProduct.value.name}" berhasil ditambahkan!`)
     newProduct.value = { name: '', price: '', stock: '' }
+    clearNewImage()
 
     // Muat ulang daftar barang
     await fetchProducts()
@@ -346,6 +445,21 @@ onMounted(() => {
             <span v-else>+ Tambah Barang</span>
           </button>
         </div>
+
+        <div class="form-group form-group-image">
+          <label class="form-label">Gambar Barang (opsional)</label>
+          <input
+            ref="newImageInput"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            class="form-input file-input"
+            @change="handleNewImageChange"
+          />
+          <span class="form-hint">Format JPG, JPEG, PNG, atau WEBP. Maksimal 2 MB.</span>
+          <div v-if="newImagePreview" class="image-preview">
+            <img :src="newImagePreview" alt="Pratinjau gambar barang" />
+          </div>
+        </div>
       </form>
     </div>
 
@@ -411,6 +525,13 @@ onMounted(() => {
                 </span>
               </td>
               <td class="text-center actions-cell">
+                <button
+                  class="btn-action btn-image"
+                  title="Ganti Gambar Barang"
+                  @click="openImageModal(product)"
+                >
+                  🖼️ Gambar
+                </button>
                 <button
                   class="btn-action btn-edit"
                   title="Ubah Nama atau Harga"
@@ -490,6 +611,68 @@ onMounted(() => {
             >
               <span v-if="editModal.loading">Menyimpan...</span>
               <span v-else>Simpan Perubahan</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal Ganti Gambar Barang -->
+    <div v-if="imageModal.open" class="modal-backdrop" @click.self="closeImageModal">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 class="modal-title">🖼️ Ganti Gambar Barang</h3>
+          <button class="btn-close-modal" @click="closeImageModal">✕</button>
+        </div>
+
+        <div v-if="imageModal.error" class="alert-banner alert-danger">
+          <span>⚠️ {{ imageModal.error }}</span>
+        </div>
+
+        <form @submit.prevent="handleUploadImage">
+          <div class="modal-body">
+            <div class="image-product-info">
+              <div class="info-name">{{ imageModal.name }}</div>
+              <div class="info-stock">Gambar baru akan menggantikan gambar lama.</div>
+            </div>
+
+            <div v-if="imagePreview || imageModal.currentUrl" class="image-preview image-preview-modal">
+              <img
+                :src="imagePreview || imageModal.currentUrl"
+                :alt="`Gambar ${imageModal.name}`"
+              />
+            </div>
+            <p v-else class="image-empty-hint">Barang ini belum memiliki gambar.</p>
+
+            <div class="form-group">
+              <label class="form-label">File Gambar</label>
+              <input
+                ref="imageInput"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                class="form-input file-input"
+                @change="handleImageChange"
+              />
+              <span class="form-hint">Format JPG, JPEG, PNG, atau WEBP. Maksimal 2 MB.</span>
+            </div>
+          </div>
+
+          <div class="modal-footer">
+            <button
+              type="button"
+              class="btn-secondary"
+              :disabled="imageModal.loading"
+              @click="closeImageModal"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              class="btn-primary"
+              :disabled="imageModal.loading || !imageFile"
+            >
+              <span v-if="imageModal.loading">Mengunggah...</span>
+              <span v-else>Unggah Gambar</span>
             </button>
           </div>
         </form>
@@ -758,6 +941,33 @@ onMounted(() => {
   margin-top: 4px;
 }
 
+.form-group-image {
+  grid-column: 1 / -1;
+}
+
+.file-input {
+  padding: 8px;
+  background-color: #f9fafb;
+  cursor: pointer;
+}
+
+.image-preview {
+  margin-top: 10px;
+  width: 120px;
+  height: 120px;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background-color: #f9fafb;
+  overflow: hidden;
+}
+
+.image-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 .btn-submit-product {
   padding: 10px 20px;
   background-color: #2563eb;
@@ -855,6 +1065,16 @@ onMounted(() => {
 
 .btn-edit:hover {
   background-color: #dcfce7;
+}
+
+.btn-image {
+  background-color: #faf5ff;
+  border-color: #e9d5ff;
+  color: #6b21a8;
+}
+
+.btn-image:hover {
+  background-color: #f3e8ff;
 }
 
 .btn-restock {
@@ -977,6 +1197,26 @@ onMounted(() => {
   padding: 12px 14px;
   border-radius: 8px;
   margin-bottom: 16px;
+}
+
+.image-product-info {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 12px 14px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.image-preview-modal {
+  width: 160px;
+  height: 160px;
+  margin-bottom: 16px;
+}
+
+.image-empty-hint {
+  font-size: 0.85rem;
+  color: #9ca3af;
+  margin: 0 0 16px;
 }
 
 .info-name {

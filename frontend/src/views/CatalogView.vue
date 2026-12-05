@@ -74,7 +74,7 @@ function statusOf(stock) {
 
       <div v-else class="grid">
         <article v-for="product in filtered" :key="product.id" class="card">
-          <ProductImage :name="product.name" />
+          <ProductImage :name="product.name" :image-url="product.image_url" />
           <h2>{{ product.name }}</h2>
           <p class="price">{{ formatRupiah(product.price) }}</p>
           <div class="stock-row">

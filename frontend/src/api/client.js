@@ -40,8 +40,12 @@ export async function apiClient(endpoint, options = {}) {
 
   const defaultHeaders = {
     'Accept': 'application/json',
-    'Content-Type': 'application/json',
   };
+
+  // Biarkan browser menentukan Content-Type multipart beserta boundary untuk FormData.
+  if (!(options.body instanceof FormData)) {
+    defaultHeaders['Content-Type'] = 'application/json';
+  }
 
   const token = getToken();
   if (token) {

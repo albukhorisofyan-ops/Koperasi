@@ -1,5 +1,9 @@
 <script setup>
 import { RouterView, RouterLink, useRoute, useRouter } from 'vue-router'
+import '@fontsource/caprasimo/400.css'
+import '@fontsource/playfair-display/400.css'
+import '@fontsource/playfair-display/600.css'
+import '@fontsource/playfair-display/700.css'
 import { logout } from '@/api/auth'
 
 const route = useRoute()
@@ -16,10 +20,9 @@ async function handleLogout() {
     <header v-if="!['login', 'catalog'].includes(route.name)" class="app-header">
       <div class="header-content">
         <div class="brand">
-          <span class="brand-icon">🏪</span>
-          <span class="brand-name">Koperasi POS</span>
+          <span class="brand-name">KOPERASI</span>
         </div>
-        <nav class="nav-links">
+        <nav class="nav-links" aria-label="Navigasi utama">
           <RouterLink to="/" class="nav-link" active-class="active">Kasir</RouterLink>
           <RouterLink to="/products" class="nav-link" active-class="active">Kelola Barang</RouterLink>
           <RouterLink to="/transactions" class="nav-link" active-class="active">Riwayat Transaksi</RouterLink>
@@ -39,9 +42,9 @@ async function handleLogout() {
 body {
   margin: 0;
   padding: 0;
-  background-color: #f8fafc;
-  color: #334155;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background-color: #ede6dd;
+  color: #1b1416;
+  font-family: 'Playfair Display', Georgia, serif;
   -webkit-font-smoothing: antialiased;
 }
 </style>
@@ -51,86 +54,119 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background-color: #ede6dd;
 }
 
 .app-header {
-  background-color: #ffffff;
-  border-bottom: 1px solid #e2e8f0;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  background-color: #f8f5f0;
+  border-bottom: 1px solid #dfd6cb;
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 20;
 }
 
 .header-content {
-  max-width: 1100px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 0 16px;
-  height: 60px;
+  padding: 12px 20px;
+  min-height: 64px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 16px;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #0f172a;
 }
 
-.brand-icon {
-  font-size: 1.5rem;
+.brand-name {
+  font-family: 'Caprasimo', 'Playfair Display', Georgia, serif;
+  font-size: 1.55rem;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: #6e1f2f;
+  line-height: 1;
 }
 
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 20px;
+  flex-wrap: wrap;
 }
 
 .nav-link {
   text-decoration: none;
-  color: #64748b;
-  font-size: 0.95rem;
-  font-weight: 500;
-  padding: 6px 12px;
-  border-radius: 6px;
-  transition: all 0.2s;
+  color: #9a8f89;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 4px 2px;
+  transition: color 0.2s ease, font-size 0.2s ease;
 }
 
 .nav-link:hover {
-  color: #0f172a;
-  background-color: #f1f5f9;
+  color: #6e1f2f;
 }
 
 .nav-link.active {
-  color: #2563eb;
-  background-color: #eff6ff;
-  font-weight: 600;
+  color: #1b1416;
+  font-size: 1.08rem;
+  font-weight: 700;
 }
 
 .logout-btn {
-  border: 1px solid #e2e8f0;
-  background: #ffffff;
-  color: #64748b;
-  font-size: 0.95rem;
-  font-weight: 500;
-  padding: 6px 12px;
-  border-radius: 6px;
+  border: 1px solid #6e1f2f;
+  background-color: #6e1f2f;
+  color: #f8f5f0;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 7px 16px;
+  border-radius: 999px;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .logout-btn:hover {
-  color: #991b1b;
-  background-color: #fef2f2;
-  border-color: #fecaca;
+  background-color: #561624;
+  border-color: #561624;
 }
 
 .app-main {
   flex: 1;
+}
+
+@media (max-width: 720px) {
+  .header-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 16px;
+  }
+
+  .nav-links {
+    width: 100%;
+    gap: 14px;
+    justify-content: space-between;
+  }
+
+  .nav-link {
+    font-size: 0.85rem;
+  }
+
+  .nav-link.active {
+    font-size: 0.98rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-link,
+  .logout-btn {
+    transition: none;
+  }
 }
 </style>

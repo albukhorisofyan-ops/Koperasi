@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import '@fontsource/caprasimo/400.css'
 import '@fontsource/playfair-display/400.css'
 import '@fontsource/playfair-display/600.css'
@@ -8,16 +8,35 @@ import { apiClient } from '@/api/client'
 import { CATEGORIES, resolveProductCategory } from '@/data/productCategories'
 import ProductImage from '@/utils/productImage'
 
+const DISPLAY_CATEGORY_SLUGS = [
+  'alat-belajar',
+  'minuman',
+  'semua-produk',
+  'makanan',
+  'diy',
+]
+
+const displayCategories = DISPLAY_CATEGORY_SLUGS
+  .map((slug) => CATEGORIES.find((c) => c.slug === slug))
+  .filter(Boolean)
+
 const products = ref([])
 const search = ref('')
 const loading = ref(true)
 const errorMessage = ref('')
-const activeCategory = ref(CATEGORIES[0])
-const heroStates = reactive({})
-let timer = null
+const activeCategory = ref(CATEGORIES[0]) // Default: Semua Produk
+const activeIndex = ref(0)
+const viewportWidth = ref(typeof window !== 'undefined' ? window.innerWidth : 1280)
 
-const activeHeroSlug = computed(() => activeCategory.value.slug)
-const heroVisible = computed(() => heroStates[activeHeroSlug.value] === 'loaded')
+// State geser / drag (pointer)
+const isDragging = ref(false)
+const dragStartX = ref(0)
+const dragOffset = ref(0)
+const didDrag = ref(false)
+const wrappingIds = ref(new Set())
+const previousOffsets = new Map()
+
+let timer = null
 
 async function loadProducts() {
   try {
@@ -31,40 +50,19 @@ async function loadProducts() {
   }
 }
 
-function heroSrc(slug) {
-  return `/images/hero/${slug}.png`
-}
-
-function preloadHeroes() {
-  CATEGORIES.forEach((category) => {
-    const image = new Image()
-    image.onload = () => {
-      heroStates[category.slug] = 'loaded'
-    }
-    image.onerror = () => {
-      heroStates[category.slug] = 'failed'
-    }
-    image.src = heroSrc(category.slug)
-  })
-}
-
-function markHeroFailed(slug) {
-  heroStates[slug] = 'failed'
-}
-
-function selectCategory(category) {
-  activeCategory.value = category
+function handleResize() {
+  viewportWidth.value = window.innerWidth
 }
 
 onMounted(() => {
-  preloadHeroes()
   loadProducts()
-  // Perbarui stok otomatis tiap 30 detik.
   timer = setInterval(loadProducts, 30000)
+  window.addEventListener('resize', handleResize)
 })
 
 onUnmounted(() => {
   if (timer) clearInterval(timer)
+  window.removeEventListener('resize', handleResize)
 })
 
 const categorizedProducts = computed(() =>
@@ -86,78 +84,336 @@ const filtered = computed(() => {
   })
 })
 
+function computeOffset(index, currentActive, total) {
+  if (total <= 1) return 0
+  let diff = index - currentActive
+  const half = Math.floor(total / 2)
+  if (diff > half) diff -= total
+  if (diff < -half) diff += total
+  // Untuk total genap (mis. 4) agar simetris tidak menumpuk di +2/-2 bersamaan
+  if (total % 2 === 0 && diff === -half) {
+    diff = half
+  }
+  return diff
+}
+
+watch(filtered, (list) => {
+  if (list.length === 0) {
+    activeIndex.value = 0
+  } else if (activeIndex.value >= list.length) {
+    activeIndex.value = 0
+  }
+  previousOffsets.clear()
+  list.forEach((product, idx) => {
+    previousOffsets.set(product.id, computeOffset(idx, activeIndex.value, list.length))
+  })
+})
+
+function updateActiveIndex(nextIdx) {
+  const total = filtered.value.length
+  if (total <= 1) return
+
+  const normalized = ((nextIdx % total) + total) % total
+  if (normalized === activeIndex.value) return
+
+  // Deteksi kartu yang membungkus lewat belakang agar tidak melintas di depan
+  const nextWrapping = new Set()
+  filtered.value.forEach((product, idx) => {
+    const prevOffset = previousOffsets.get(product.id)
+    const nextOffset = computeOffset(idx, normalized, total)
+    if (prevOffset !== undefined && Math.abs(nextOffset - prevOffset) > 2) {
+      nextWrapping.add(product.id)
+    }
+    previousOffsets.set(product.id, nextOffset)
+  })
+
+  wrappingIds.value = nextWrapping
+  activeIndex.value = normalized
+
+  if (nextWrapping.size > 0) {
+    nextTick(() => {
+      requestAnimationFrame(() => {
+        wrappingIds.value = new Set()
+      })
+    })
+  }
+}
+
+function selectCategory(category) {
+  activeCategory.value = category
+  activeIndex.value = 0
+}
+
+function prev() {
+  updateActiveIndex(activeIndex.value - 1)
+}
+
+function next() {
+  updateActiveIndex(activeIndex.value + 1)
+}
+
+function goToIndex(index) {
+  updateActiveIndex(index)
+}
+
+function handleCardClick(index, offset) {
+  if (didDrag.value) return
+  if (offset !== 0) {
+    goToIndex(index)
+  }
+}
+
+function onPointerDown(event) {
+  if (filtered.value.length <= 1) return
+  // Abaikan klik pada tombol navigasi
+  if (event.target.closest('button')) return
+
+  isDragging.value = true
+  didDrag.value = false
+  dragStartX.value = event.clientX
+  dragOffset.value = 0
+}
+
+function onPointerMove(event) {
+  if (!isDragging.value) return
+  const delta = event.clientX - dragStartX.value
+  if (Math.abs(delta) > 6) {
+    didDrag.value = true
+  }
+  dragOffset.value = Math.max(-120, Math.min(120, delta))
+}
+
+function onPointerUp() {
+  if (!isDragging.value) return
+  const delta = dragOffset.value
+  isDragging.value = false
+  dragOffset.value = 0
+
+  if (delta <= -45) {
+    next()
+  } else if (delta >= 45) {
+    prev()
+  }
+
+  // Reset flag drag setelah click event cycle selesai
+  setTimeout(() => {
+    didDrag.value = false
+  }, 50)
+}
+
+function handleKeydown(event) {
+  if (event.key === 'ArrowLeft') {
+    event.preventDefault()
+    prev()
+  } else if (event.key === 'ArrowRight') {
+    event.preventDefault()
+    next()
+  }
+}
+
+const layoutMetrics = computed(() => {
+  if (viewportWidth.value <= 640) {
+    return { step1: 118, step2: 205, maxVisibleOffset: 1 }
+  }
+  if (viewportWidth.value <= 960) {
+    return { step1: 158, step2: 290, maxVisibleOffset: 2 }
+  }
+  return { step1: 192, step2: 355, maxVisibleOffset: 2 }
+})
+
+function cardStyle(product, index) {
+  const total = filtered.value.length
+  const offset = computeOffset(index, activeIndex.value, total)
+  const absOffset = Math.abs(offset)
+  const { step1, step2, maxVisibleOffset } = layoutMetrics.value
+
+  let translateX = 0
+  if (absOffset === 1) {
+    translateX = offset * step1
+  } else if (absOffset === 2) {
+    translateX = Math.sign(offset) * step2
+  } else if (absOffset > 2) {
+    translateX = Math.sign(offset) * (step2 + 110)
+  }
+
+  // Umpan balik geser langsung saat pointer ditarik
+  const dragShift = isDragging.value ? dragOffset.value * 0.45 : 0
+  const finalX = translateX + dragShift
+
+  let scale = 1
+  if (absOffset === 1) scale = 0.87
+  else if (absOffset === 2) scale = 0.76
+  else if (absOffset > 2) scale = 0.68
+
+  const isVisible = absOffset <= maxVisibleOffset
+  const isWrapping = wrappingIds.value.has(product.id)
+
+  let zIndex = 1
+  if (offset === 0) zIndex = 5
+  else if (absOffset === 1) zIndex = 4
+  else if (absOffset === 2) zIndex = 3
+  else zIndex = 0
+
+  return {
+    transform: `translate3d(${finalX}px, 0, 0) scale(${scale})`,
+    zIndex,
+    opacity: isWrapping ? 0 : isVisible ? 1 : 0,
+    pointerEvents: isVisible && !isWrapping ? 'auto' : 'none',
+    transition: isDragging.value || isWrapping ? 'none' : undefined,
+  }
+}
+
 function formatRupiah(value) {
-  return 'Rp ' + Number(value).toLocaleString('id-ID')
+  return 'Rp ' + Number(value || 0).toLocaleString('id-ID')
 }
 </script>
 
 <template>
   <div class="catalog-page">
-    <section class="hero">
-      <h1 class="hero-title">KOPERASI</h1>
+    <header class="catalog-header">
+      <p class="eyebrow">BARANG-BARANG</p>
+      <h1 class="brand-title">KOPERASI</h1>
 
-      <Transition name="hero" mode="out-in">
-        <img
-          v-if="heroVisible"
-          :key="activeHeroSlug"
-          class="hero-image"
-          :src="heroSrc(activeHeroSlug)"
-          alt=""
+      <nav class="category-bar" aria-label="Kategori produk">
+        <button
+          v-for="category in displayCategories"
+          :key="category.slug"
+          type="button"
+          class="category-pill"
+          :class="{ active: activeCategory.slug === category.slug }"
+          :aria-pressed="activeCategory.slug === category.slug"
+          @click="selectCategory(category)"
+        >
+          {{ category.label }}
+        </button>
+      </nav>
+
+      <div class="search-wrap">
+        <svg
+          class="search-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
           aria-hidden="true"
-          decoding="async"
-          fetchpriority="high"
-          @error="markHeroFailed(activeHeroSlug)"
+        >
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input
+          v-model="search"
+          type="search"
+          class="search"
+          placeholder="Cari nama barang..."
+          aria-label="Cari nama barang"
         />
-      </Transition>
-    </section>
+      </div>
+    </header>
 
     <main class="catalog-main">
-      <aside class="category-sidebar">
-        <h2 class="section-title">Kategori</h2>
-        <nav class="category-list" aria-label="Kategori produk">
-          <button
-            v-for="category in CATEGORIES"
-            :key="category.slug"
-            type="button"
-            class="category-button"
-            :class="{ active: activeCategory.slug === category.slug }"
-            :aria-pressed="activeCategory.slug === category.slug"
-            @click="selectCategory(category)"
-          >
-            {{ category.label }}
-          </button>
-        </nav>
-      </aside>
+      <p v-if="loading" class="info">Memuat daftar barang...</p>
+      <p v-else-if="errorMessage" class="error">{{ errorMessage }}</p>
+      <p v-else-if="filtered.length === 0" class="info">Barang tidak ditemukan.</p>
 
-      <section class="catalog-content">
-        <div class="catalog-toolbar">
-          <input
-            v-model="search"
-            type="search"
-            class="search"
-            placeholder="Cari nama barang..."
-            aria-label="Cari nama barang"
-          />
+      <section
+        v-else
+        class="carousel-section"
+        tabindex="0"
+        aria-label="Katalog barang koperasi"
+        @keydown="handleKeydown"
+      >
+        <div
+          class="carousel-stage"
+          :class="{ dragging: isDragging }"
+          @pointerdown="onPointerDown"
+          @pointermove="onPointerMove"
+          @pointerup="onPointerUp"
+          @pointercancel="onPointerUp"
+          @pointerleave="onPointerUp"
+        >
+          <button
+            v-if="filtered.length > 1"
+            type="button"
+            class="nav-arrow nav-prev"
+            aria-label="Barang sebelumnya"
+            @click="prev"
+          >
+            <svg
+              class="arrow-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+
+          <div class="carousel-track">
+            <article
+              v-for="(product, index) in filtered"
+              :key="product.id"
+              class="product-card"
+              :class="{
+                'is-center': computeOffset(index, activeIndex, filtered.length) === 0,
+                'out-of-stock': product.stock === 0,
+              }"
+              :style="cardStyle(product, index)"
+              @click="handleCardClick(index, computeOffset(index, activeIndex, filtered.length))"
+            >
+              <div class="card-media">
+                <ProductImage :name="product.name" :image-url="product.image_url" />
+              </div>
+
+              <div class="card-caption">
+                <h2 class="product-name">{{ product.name }}</h2>
+                <p class="product-price">{{ formatRupiah(product.price) }}</p>
+                <p class="product-stock" :class="{ empty: product.stock === 0 }">
+                  {{ product.stock > 0 ? `Stok: ${product.stock} pcs` : 'Stok habis' }}
+                </p>
+              </div>
+            </article>
+          </div>
+
+          <button
+            v-if="filtered.length > 1"
+            type="button"
+            class="nav-arrow nav-next"
+            aria-label="Barang berikutnya"
+            @click="next"
+          >
+            <svg
+              class="arrow-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
         </div>
 
-        <p v-if="loading" class="info">Memuat...</p>
-        <p v-else-if="errorMessage" class="error">{{ errorMessage }}</p>
-        <p v-else-if="filtered.length === 0" class="info">Barang tidak ditemukan.</p>
-
-        <TransitionGroup v-else tag="div" name="cards" class="product-grid">
-          <article
+        <div v-if="filtered.length > 1" class="carousel-dots" role="tablist" aria-label="Pilih barang">
+          <button
             v-for="(product, index) in filtered"
-            :key="`${activeHeroSlug}-${product.id}`"
-            class="product-card"
-            :style="{ '--i': index }"
-          >
-            <ProductImage :name="product.name" :image-url="product.image_url" />
-            <div class="card-caption">
-              <h2 class="product-name">{{ product.name }}</h2>
-              <p class="product-price">{{ formatRupiah(product.price) }}</p>
-            </div>
-          </article>
-        </TransitionGroup>
+            :key="`dot-${product.id}`"
+            type="button"
+            class="dot"
+            :class="{ active: index === activeIndex }"
+            :aria-label="`Tampilkan ${product.name}`"
+            :aria-selected="index === activeIndex"
+            @click="goToIndex(index)"
+          ></button>
+        </div>
       </section>
     </main>
   </div>
@@ -166,151 +422,111 @@ function formatRupiah(value) {
 <style scoped>
 .catalog-page {
   min-height: 100vh;
-  background: #f8f5f0;
+  background-color: #ede6dd;
   color: #1b1416;
   font-family: 'Playfair Display', Georgia, serif;
-}
-
-/* Hero */
-.hero {
-  position: relative;
-  min-height: clamp(280px, 38vw, 380px);
-  padding: 36px 20px 150px;
-  box-sizing: border-box;
-  background: #ede6dd;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.hero-title {
-  position: relative;
-  z-index: 1;
-  margin: 0;
-  color: #6e1f2f;
-  font-family: 'Caprasimo', 'Playfair Display', Georgia, serif;
-  font-size: clamp(2.5rem, 6vw, 5rem);
-  font-weight: 400;
-  line-height: 0.9;
-  letter-spacing: 0.015em;
-  text-align: center;
-  transform: translateY(-8%);
-}
-
-.hero-image {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  z-index: 2;
-  width: auto;
-  height: clamp(130px, 23vw, 230px);
-  max-width: min(78%, 620px);
-  object-fit: contain;
-  object-position: bottom center;
-  transform: translate(-50%, 0);
-  transform-origin: bottom center;
-  pointer-events: none;
-  user-select: none;
-}
-
-.hero-enter-active {
-  transition:
-    transform 550ms cubic-bezier(0.16, 1.12, 0.3, 1),
-    opacity 550ms ease-out,
-    filter 550ms ease-out;
-}
-
-.hero-leave-active {
-  transition:
-    transform 350ms ease-in,
-    opacity 350ms ease-in,
-    filter 350ms ease-in;
-}
-
-.hero-enter-from,
-.hero-leave-to {
-  opacity: 0;
-  filter: blur(5px);
-  transform: translate(-50%, 100%);
-}
-
-/* Layout */
-.catalog-main {
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 44px 24px 72px;
-  box-sizing: border-box;
-  display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: 44px;
-  align-items: start;
-}
-
-.category-sidebar {
-  position: sticky;
-  top: 24px;
-}
-
-.section-title {
-  margin: 0 0 18px;
-  color: #1b1416;
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: 1.45rem;
-  font-weight: 700;
-}
-
-.category-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  overflow-x: hidden;
 }
 
-.category-button {
-  padding: 10px 14px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: #1b1416;
+/* Header Tengah */
+.catalog-header {
+  max-width: 1120px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 44px 20px 16px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.eyebrow {
+  margin: 0 0 6px;
   font-family: 'Playfair Display', Georgia, serif;
-  font-size: 1rem;
+  font-size: 0.8rem;
   font-weight: 600;
-  text-align: left;
-  cursor: pointer;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #1b1416;
 }
 
-.category-button:hover {
-  background: #ede6dd;
+.brand-title {
+  margin: 0 0 26px;
+  font-family: 'Caprasimo', 'Playfair Display', Georgia, serif;
+  font-size: clamp(2.4rem, 5.5vw, 3.75rem);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: 0.02em;
   color: #6e1f2f;
 }
 
-.category-button.active {
-  background: #6e1f2f;
+/* Deretan Chip Kategori */
+.category-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  max-width: 100%;
+  margin-bottom: 18px;
+}
+
+.category-pill {
+  padding: 8px 18px;
+  border: 1px solid #dfd6cb;
+  border-radius: 8px;
+  background-color: #f8f5f0;
+  color: #1b1416;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.92rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.category-pill:hover {
+  border-color: #6e1f2f;
+  color: #6e1f2f;
+}
+
+.category-pill.active {
+  background-color: #6e1f2f;
+  border-color: #6e1f2f;
   color: #f8f5f0;
 }
 
-.catalog-content {
-  min-width: 0;
+/* Search Ringkas */
+.search-wrap {
+  position: relative;
+  width: min(100%, 260px);
 }
 
-.catalog-toolbar {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 24px;
+.search-icon {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  color: #9a8f89;
+  pointer-events: none;
 }
 
 .search {
-  width: min(100%, 260px);
-  padding: 7px 0;
+  width: 100%;
+  padding: 7px 6px 7px 26px;
   border: 0;
-  border-bottom: 1px solid #9a8f89;
-  border-radius: 0;
+  border-bottom: 1px solid #c9beb3;
   background: transparent;
   color: #1b1416;
   font-family: 'Playfair Display', Georgia, serif;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   outline: none;
+  box-sizing: border-box;
 }
 
 .search::placeholder {
@@ -321,49 +537,122 @@ function formatRupiah(value) {
   border-bottom-color: #6e1f2f;
 }
 
-/* Product grid */
-.product-grid {
+/* Area Carousel */
+.catalog-main {
+  flex: 1;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 12px 20px 56px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.carousel-section {
+  width: 100%;
+  outline: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.carousel-stage {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 30px 20px;
+  width: 100%;
+  height: 410px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  touch-action: pan-y;
+  cursor: grab;
+}
+
+.carousel-stage.dragging {
+  cursor: grabbing;
+}
+
+.carousel-track {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .product-card {
+  position: absolute;
+  width: 248px;
+  min-height: 348px;
+  padding: 20px 18px 22px;
+  box-sizing: border-box;
+  border-radius: 18px;
+  background-color: #f8f5f0;
+  border: 1px solid #e4dbd0;
+  box-shadow: 0 10px 26px rgba(27, 20, 22, 0.08);
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  cursor: pointer;
+  will-change: transform, opacity;
+  transition:
+    transform 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 360ms ease,
+    box-shadow 420ms ease,
+    border-color 320ms ease;
 }
 
-.product-card .product-image {
+.product-card.is-center {
+  cursor: grab;
+  border-color: #dfd4c7;
+  box-shadow: 0 20px 42px rgba(27, 20, 22, 0.14);
+}
+
+.carousel-stage.dragging .product-card.is-center {
+  cursor: grabbing;
+}
+
+.product-card.out-of-stock .card-media {
+  opacity: 0.6;
+}
+
+.card-media {
+  width: 100%;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-media :deep(.product-image) {
   width: 100%;
   aspect-ratio: 1 / 1;
-  margin: 0;
-  border: 0;
-  border-radius: 16px;
-  background: #ede6dd;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
 }
 
-.product-card .product-image :deep(.product-image-file) {
-  width: 100%;
-  height: 100%;
-  padding: 14px;
-  box-sizing: border-box;
+.card-media :deep(.product-image-file) {
+  width: 88%;
+  height: 88%;
   object-fit: contain;
   display: block;
+  pointer-events: none;
 }
-.product-card .product-image :deep(.product-image-placeholder) {
-  width: 64px;
-  height: 64px;
+
+.card-media :deep(.product-image-placeholder) {
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
-  background: #f8f5f0;
+  background-color: #ede6dd;
   color: #6e1f2f;
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -371,218 +660,197 @@ function formatRupiah(value) {
 }
 
 .card-caption {
+  width: 100%;
+  text-align: center;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-}
-
-@media (hover: hover) {
-  .product-card .product-image {
-    transition:
-      transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      box-shadow 300ms ease;
-  }
-
-  .product-card .product-image :deep(.product-image-file) {
-    transition: transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  .product-card:hover .product-image {
-    transform: translateY(-6px);
-    box-shadow: 0 14px 28px rgba(110, 31, 47, 0.18);
-  }
-
-  .product-card:hover .product-image :deep(.product-image-file) {
-    transform: scale(1.1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .product-card .product-image,
-  .product-card .product-image :deep(.product-image-file) {
-    transition: none;
-  }
-
-  .product-card:hover .product-image,
-  .product-card:hover .product-image :deep(.product-image-file) {
-    transform: none;
-  }
+  gap: 4px;
 }
 
 .product-name {
   margin: 0;
-  color: #1b1416;
   font-family: 'Playfair Display', Georgia, serif;
-  font-size: 1rem;
-  font-weight: 600;
+  font-size: 1.05rem;
+  font-weight: 700;
   line-height: 1.25;
-}
-
-.product-card:hover .product-name {
-  color: #6e1f2f;
+  color: #1b1416;
 }
 
 .product-price {
   margin: 0;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.98rem;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: #6e1f2f;
+}
+
+.product-stock {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  font-variant-numeric: lining-nums tabular-nums;
   color: #9a8f89;
-  font-size: 0.85rem;
-  font-weight: 500;
 }
 
-/* Kartu tenggelam lalu naik saat kategori berganti. */
-.cards-enter-active {
-  transition:
-    transform 550ms cubic-bezier(0.16, 1.12, 0.3, 1),
-    opacity 550ms ease-out,
-    filter 550ms ease-out;
-  transition-delay: calc(320ms + (var(--i, 0) * 40ms));
+.product-stock.empty {
+  color: #6e1f2f;
+  font-weight: 600;
 }
 
-.cards-leave-active {
+/* Tombol Panah Kiri & Kanan */
+.nav-arrow {
   position: absolute;
-  width: calc((100% - 60px) / 4);
-  transition:
-    transform 300ms ease-in,
-    opacity 300ms ease-in,
-    filter 300ms ease-in;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid #dfd6cb;
+  background-color: #f8f5f0;
+  color: #1b1416;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(27, 20, 22, 0.1);
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
-.cards-enter-from,
-.cards-leave-to {
-  opacity: 0;
-  filter: blur(4px);
-  transform: translateY(30px);
+.nav-arrow:hover {
+  background-color: #6e1f2f;
+  border-color: #6e1f2f;
+  color: #f8f5f0;
 }
 
-.cards-move {
-  transition: transform 300ms ease;
+.nav-prev {
+  left: 8px;
 }
 
-/* States */
+.nav-next {
+  right: 8px;
+}
+
+.arrow-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* Indikator Titik */
+.carousel-dots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background-color: #c9beb3;
+  cursor: pointer;
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.dot.active {
+  width: 22px;
+  background-color: #6e1f2f;
+}
+
+/* Status */
 .info {
-  margin: 0;
+  margin: 48px 0;
   color: #9a8f89;
-  font-size: 0.95rem;
+  font-size: 0.98rem;
 }
 
 .error {
-  margin: 0;
-  padding: 12px 16px;
+  margin: 32px 0;
+  padding: 12px 18px;
   border: 1px solid #d8b4bc;
   border-radius: 10px;
   background: #f5e9ec;
   color: #6e1f2f;
-  font-size: 0.9rem;
+  font-size: 0.92rem;
 }
 
-/* Tablet */
-@media (max-width: 1024px) {
-  .catalog-main {
-    grid-template-columns: 170px minmax(0, 1fr);
-    gap: 32px;
+/* Responsif Tablet */
+@media (max-width: 960px) {
+  .carousel-stage {
+    height: 380px;
   }
 
-  .product-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .cards-leave-active {
-    width: calc((100% - 40px) / 3);
+  .product-card {
+    width: 214px;
+    min-height: 316px;
+    padding: 16px 14px 18px;
   }
 }
 
-/* HP: kategori jadi chip horizontal, grid 2 kolom. */
-@media (max-width: 760px) {
-  .hero {
-    min-height: 250px;
-    padding: 28px 16px 62px;
+/* Responsif HP */
+@media (max-width: 640px) {
+  .catalog-header {
+    padding: 28px 16px 12px;
   }
 
-  .hero-title {
-    font-size: clamp(1.05rem, 5.5vw, 4rem);
+  .brand-title {
+    margin-bottom: 18px;
   }
 
-  .hero-image {
-    height: clamp(110px, 30vw, 165px);
-  }
-
-  .catalog-main {
-    grid-template-columns: 1fr;
-    gap: 20px;
-    padding: 24px 16px 48px;
-  }
-
-  .category-sidebar {
-    position: static;
-    min-width: 0;
-  }
-
-  .section-title {
-    margin-bottom: 10px;
-    font-size: 1.15rem;
-  }
-
-  .category-list {
-    flex-direction: row;
-    gap: 8px;
+  .category-bar {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
     overflow-x: auto;
     padding-bottom: 4px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
   }
 
-  .category-list::-webkit-scrollbar {
+  .category-bar::-webkit-scrollbar {
     display: none;
   }
 
-  .category-button {
+  .category-pill {
     flex: 0 0 auto;
-    padding: 8px 15px;
-    border: 1px solid #d8cfc5;
-    font-size: 0.9rem;
-    white-space: nowrap;
+    padding: 7px 14px;
+    font-size: 0.85rem;
   }
 
-  .catalog-toolbar {
-    justify-content: stretch;
-    margin-bottom: 18px;
+  .carousel-stage {
+    height: 340px;
   }
 
-  .search {
-    width: 100%;
+  .product-card {
+    width: 192px;
+    min-height: 286px;
+    padding: 14px 12px 16px;
   }
 
-  .product-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 22px 14px;
+  .nav-prev {
+    left: 2px;
   }
 
-  .cards-leave-active {
-    width: calc((100% - 14px) / 2);
+  .nav-next {
+    right: 2px;
+  }
+
+  .nav-arrow {
+    width: 34px;
+    height: 34px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-enter-active,
-  .hero-leave-active,
-  .cards-enter-active,
-  .cards-leave-active,
-  .cards-move {
+  .category-pill,
+  .product-card,
+  .nav-arrow,
+  .dot {
     transition: none;
-  }
-
-  .hero-enter-from,
-  .hero-leave-to,
-  .cards-enter-from,
-  .cards-leave-to {
-    opacity: 1;
-    filter: none;
-    transform: translate(-50%, 0);
-  }
-
-  .cards-enter-from,
-  .cards-leave-to {
-    transform: none;
   }
 }
 </style>

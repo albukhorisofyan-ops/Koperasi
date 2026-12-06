@@ -57,11 +57,36 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
         </p>
       </div>
 
-      <button class="btn-run" :disabled="loading" @click="runDemo">
+      <button type="button" class="btn-run" :disabled="loading" @click="runDemo">
         <span v-if="loading" class="btn-loading">
           <span class="spinner-small"></span> Menjalankan...
         </span>
-        <span v-else>{{ result ? '🔁 Jalankan Ulang Demo' : '▶ Jalankan Demo' }}</span>
+        <span v-else class="btn-loading">
+          <svg
+            v-if="result"
+            class="icon-svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          <svg
+            v-else
+            class="icon-svg"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <polygon points="6 4 20 12 6 20 6 4" />
+          </svg>
+          <span>{{ result ? 'Jalankan Ulang Demo' : 'Jalankan Demo' }}</span>
+        </span>
       </button>
     </div>
 
@@ -91,7 +116,20 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 
     <!-- Error saat menjalankan demo -->
     <div v-if="error" class="alert alert-error">
-      <span class="alert-icon">⚠️</span>
+      <svg
+        class="alert-icon-svg"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+        <line x1="12" y1="9" x2="12" y2="13" />
+        <line x1="12" y1="17" x2="12.01" y2="17" />
+      </svg>
       <div>
         <strong>Demo gagal dijalankan.</strong>
         <p class="alert-text">{{ error }}</p>
@@ -106,7 +144,6 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 
     <!-- State awal -->
     <div v-else-if="!result && !error" class="state-card empty-state">
-      <div class="empty-icon">🧪</div>
       <p class="empty-title">Demo belum dijalankan</p>
       <p class="empty-desc">
         Klik tombol "Jalankan Demo" untuk memicu skenario konflik stok.
@@ -116,7 +153,35 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
     <!-- Hasil demo -->
     <template v-else-if="result">
       <div class="alert" :class="result.rollback.success ? 'alert-success' : 'alert-error'">
-        <span class="alert-icon">{{ result.rollback.success ? '✅' : '❌' }}</span>
+        <svg
+          v-if="result.rollback.success"
+          class="alert-icon-svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+          <polyline points="22 4 12 14.01 9 11.01" />
+        </svg>
+        <svg
+          v-else
+          class="alert-icon-svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="10" />
+          <line x1="15" y1="9" x2="9" y2="15" />
+          <line x1="9" y1="9" x2="15" y2="15" />
+        </svg>
         <div>
           <strong>
             {{ result.rollback.success ? 'Rollback Berhasil' : 'Rollback Tidak Terverifikasi' }}
@@ -134,33 +199,33 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
         <div class="summary-card">
           <span class="summary-label">Barang yang gagal</span>
           <span class="summary-value">{{ result.failure ? result.failure.name : '-' }}</span>
-          <span class="summary-sub">
+          <span class="summary-sub num">
             Posisi ke-{{ result.failure ? result.failure.position : '-' }}
           </span>
         </div>
 
         <div class="summary-card">
           <span class="summary-label">Pembelian online</span>
-          <span class="summary-value">
+          <span class="summary-value num">
             {{ result.online_purchase ? result.online_purchase.quantity : 0 }} pcs
           </span>
-          <span class="summary-sub">
+          <span class="summary-sub num">
             {{ result.online_purchase ? result.online_purchase.name : '-' }}:
             {{ result.online_purchase ? result.online_purchase.stock_before : '-' }}
-            →
+            ke
             {{ result.online_purchase ? result.online_purchase.stock_after : '-' }}
           </span>
         </div>
 
         <div class="summary-card">
           <span class="summary-label">Transaksi kasir tersimpan</span>
-          <span class="summary-value">{{ result.rollback.transactions_created }}</span>
+          <span class="summary-value num">{{ result.rollback.transactions_created }}</span>
           <span class="summary-sub">Harus 0 karena rollback</span>
         </div>
 
         <div class="summary-card">
           <span class="summary-label">Durasi demo</span>
-          <span class="summary-value">{{ formatMs(result.duration_ms) }}</span>
+          <span class="summary-value num">{{ formatMs(result.duration_ms) }}</span>
           <span class="summary-sub">Satu request HTTP</span>
         </div>
       </div>
@@ -174,7 +239,7 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
               <span class="timeline-dot" :class="phaseClass(step.phase)"></span>
               <div class="timeline-body">
                 <div class="timeline-head">
-                  <span class="timeline-step">Langkah {{ step.step }}</span>
+                  <span class="timeline-step num">Langkah {{ step.step }}</span>
                   <span class="timeline-phase" :class="phaseClass(step.phase)">
                     {{ phaseLabel(step.phase) }}
                   </span>
@@ -205,10 +270,10 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
                   :key="item.product_id"
                   :class="{ 'row-target': item.position === 4 }"
                 >
-                  <td>{{ item.position }}</td>
+                  <td class="num">{{ item.position }}</td>
                   <td>{{ item.name }}</td>
-                  <td class="text-right">{{ item.initial_stock }}</td>
-                  <td class="text-right">{{ item.final_stock }}</td>
+                  <td class="text-right num">{{ item.initial_stock }}</td>
+                  <td class="text-right num">{{ item.final_stock }}</td>
                   <td>
                     <span
                       class="status-badge"
@@ -235,9 +300,15 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 
 <style scoped>
 .demo-container {
-  max-width: 1100px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 24px 16px 48px;
+  padding: 28px 20px 56px;
+  font-family: 'Playfair Display', Georgia, serif;
+  color: #1b1416;
+}
+
+.num {
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .header-row {
@@ -250,39 +321,37 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 }
 
 .page-title {
-  font-size: 1.5rem;
+  font-size: 1.6rem;
   font-weight: 700;
-  color: #1f2937;
+  color: #6e1f2f;
   margin: 0;
 }
 
 .page-subtitle {
-  font-size: 0.875rem;
-  color: #6b7280;
+  font-size: 0.9rem;
+  color: #9a8f89;
   margin: 4px 0 0;
 }
 
 .btn-run {
   padding: 11px 20px;
-  background-color: #2563eb;
-  color: #ffffff;
+  background-color: #6e1f2f;
+  color: #f8f5f0;
   border: none;
-  border-radius: 9px;
+  border-radius: 999px;
+  font-family: 'Playfair Display', Georgia, serif;
   font-size: 0.925rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.15s, box-shadow 0.15s;
-  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.25);
+  transition: background-color 0.15s ease;
 }
 
 .btn-run:hover:not(:disabled) {
-  background-color: #1d4ed8;
-  box-shadow: 0 4px 8px rgba(37, 99, 235, 0.3);
+  background-color: #561624;
 }
 
 .btn-run:disabled {
-  background-color: #9ca3af;
-  box-shadow: none;
+  background-color: #9a8f89;
   cursor: not-allowed;
 }
 
@@ -292,10 +361,16 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
   gap: 8px;
 }
 
+.icon-svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
 .spinner-small {
   width: 15px;
   height: 15px;
-  border: 2px solid #ffffff;
+  border: 2px solid #f8f5f0;
   border-top-color: transparent;
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
@@ -305,8 +380,8 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
   width: 32px;
   height: 32px;
   margin: 0 auto 12px;
-  border: 3px solid #e5e7eb;
-  border-top-color: #3b82f6;
+  border: 3px solid #dfd6cb;
+  border-top-color: #6e1f2f;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -318,36 +393,35 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 }
 
 .scenario-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-left: 4px solid #2563eb;
-  border-radius: 12px;
+  background-color: #f8f5f0;
+  border: 1px solid #dfd6cb;
+  border-left: 4px solid #6e1f2f;
+  border-radius: 16px;
   padding: 18px 20px;
   margin-bottom: 20px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
 .scenario-title {
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 700;
-  color: #1f2937;
+  color: #6e1f2f;
   margin: 0 0 10px;
 }
 
 .scenario-steps {
   margin: 0;
   padding-left: 22px;
-  color: #4b5563;
-  font-size: 0.875rem;
+  color: #1b1416;
+  font-size: 0.9rem;
   line-height: 1.7;
 }
 
 .scenario-note {
   margin: 12px 0 0;
   padding-top: 10px;
-  border-top: 1px dashed #e5e7eb;
-  color: #6b7280;
-  font-size: 0.8rem;
+  border-top: 1px dashed #c9beb3;
+  color: #9a8f89;
+  font-size: 0.825rem;
 }
 
 .alert {
@@ -355,7 +429,7 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
   align-items: flex-start;
   gap: 12px;
   padding: 14px 16px;
-  border-radius: 10px;
+  border-radius: 12px;
   margin-bottom: 18px;
   border: 1px solid transparent;
   animation: slideDown 0.2s ease-out;
@@ -373,20 +447,23 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 }
 
 .alert-success {
-  background-color: #ecfdf5;
-  border-color: #a7f3d0;
-  color: #065f46;
+  background-color: #f8f5f0;
+  border-color: #6e1f2f;
+  color: #1b1416;
 }
 
 .alert-error {
-  background-color: #fef2f2;
-  border-color: #fecaca;
-  color: #991b1b;
+  background-color: #f5e9ec;
+  border-color: #d8b4bc;
+  color: #6e1f2f;
 }
 
-.alert-icon {
-  font-size: 1.3rem;
-  line-height: 1.2;
+.alert-icon-svg {
+  width: 20px;
+  height: 20px;
+  color: #6e1f2f;
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .alert-text {
@@ -398,11 +475,11 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 .alert-detail {
   margin: 8px 0 0;
   font-size: 0.825rem;
-  color: #7f1d1d;
+  color: #6e1f2f;
 }
 
 .alert-detail code {
-  background-color: rgba(127, 29, 29, 0.08);
+  background-color: #ede6dd;
   padding: 2px 6px;
   border-radius: 4px;
   font-weight: 600;
@@ -416,19 +493,18 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 }
 
 .summary-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
+  background-color: #f8f5f0;
+  border: 1px solid #dfd6cb;
+  border-radius: 14px;
   padding: 14px 16px;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 }
 
 .summary-label {
   font-size: 0.75rem;
-  color: #6b7280;
+  color: #9a8f89;
   text-transform: uppercase;
   letter-spacing: 0.03em;
   font-weight: 600;
@@ -437,13 +513,13 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 .summary-value {
   font-size: 1.05rem;
   font-weight: 700;
-  color: #111827;
+  color: #1b1416;
   line-height: 1.3;
 }
 
 .summary-sub {
   font-size: 0.75rem;
-  color: #9ca3af;
+  color: #9a8f89;
 }
 
 .content-grid {
@@ -454,17 +530,16 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 }
 
 .panel {
-  background-color: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
+  background-color: #f8f5f0;
+  border: 1px solid #dfd6cb;
+  border-radius: 16px;
   padding: 18px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
 .panel-title {
-  font-size: 1rem;
+  font-size: 1.05rem;
   font-weight: 700;
-  color: #1f2937;
+  color: #6e1f2f;
   margin: 0 0 14px;
 }
 
@@ -490,7 +565,7 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
   top: 16px;
   bottom: -14px;
   width: 2px;
-  background-color: #e5e7eb;
+  background-color: #dfd6cb;
 }
 
 .timeline-dot {
@@ -499,30 +574,30 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
   border-radius: 50%;
   margin-top: 3px;
   flex-shrink: 0;
-  border: 2px solid #ffffff;
-  box-shadow: 0 0 0 2px #e5e7eb;
-  background-color: #9ca3af;
+  border: 2px solid #f8f5f0;
+  box-shadow: 0 0 0 2px #dfd6cb;
+  background-color: #9a8f89;
   position: relative;
   z-index: 1;
 }
 
 .phase-neutral {
-  background-color: #9ca3af;
+  background-color: #9a8f89;
 }
 
 .phase-online {
-  background-color: #2563eb;
-  box-shadow: 0 0 0 2px #bfdbfe;
+  background-color: #1b1416;
+  box-shadow: 0 0 0 2px #d0c6ba;
 }
 
 .phase-failed {
-  background-color: #dc2626;
-  box-shadow: 0 0 0 2px #fecaca;
+  background-color: #6e1f2f;
+  box-shadow: 0 0 0 2px #d8b4bc;
 }
 
 .phase-success {
-  background-color: #059669;
-  box-shadow: 0 0 0 2px #a7f3d0;
+  background-color: #6e1f2f;
+  box-shadow: 0 0 0 2px #ede6dd;
 }
 
 .timeline-body {
@@ -540,37 +615,37 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 .timeline-step {
   font-size: 0.75rem;
   font-weight: 700;
-  color: #374151;
+  color: #1b1416;
 }
 
 .timeline-phase {
   font-size: 0.7rem;
   font-weight: 700;
-  padding: 2px 7px;
+  padding: 2px 8px;
   border-radius: 9999px;
-  background-color: #f3f4f6;
-  color: #4b5563;
+  background-color: #ede6dd;
+  color: #1b1416;
 }
 
 .timeline-phase.phase-online {
-  background-color: #eff6ff;
-  color: #1d4ed8;
+  background-color: #1b1416;
+  color: #f8f5f0;
 }
 
 .timeline-phase.phase-failed {
-  background-color: #fef2f2;
-  color: #b91c1c;
+  background-color: #f5e9ec;
+  color: #6e1f2f;
 }
 
 .timeline-phase.phase-success {
-  background-color: #ecfdf5;
-  color: #047857;
+  background-color: #6e1f2f;
+  color: #f8f5f0;
 }
 
 .timeline-message {
   margin: 0;
-  font-size: 0.825rem;
-  color: #4b5563;
+  font-size: 0.85rem;
+  color: #1b1416;
   line-height: 1.5;
 }
 
@@ -581,23 +656,23 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 .stock-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.825rem;
+  font-size: 0.85rem;
 }
 
 .stock-table th {
   text-align: left;
   padding: 8px 10px;
-  background-color: #f9fafb;
-  color: #6b7280;
-  font-weight: 600;
-  border-bottom: 1px solid #e5e7eb;
+  background-color: #ede6dd;
+  color: #1b1416;
+  font-weight: 700;
+  border-bottom: 1px solid #dfd6cb;
   white-space: nowrap;
 }
 
 .stock-table td {
   padding: 9px 10px;
-  border-bottom: 1px solid #f3f4f6;
-  color: #374151;
+  border-bottom: 1px solid #e8e0d6;
+  color: #1b1416;
   vertical-align: middle;
 }
 
@@ -606,7 +681,7 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 }
 
 .stock-table tr.row-target {
-  background-color: #fffbeb;
+  background-color: #f5e9ec;
 }
 
 .text-right {
@@ -615,55 +690,50 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 
 .status-badge {
   display: inline-block;
-  padding: 3px 8px;
+  padding: 3px 9px;
   border-radius: 9999px;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .status-ok {
-  background-color: #d1fae5;
-  color: #065f46;
+  background-color: #ede6dd;
+  color: #6e1f2f;
 }
 
 .status-online {
-  background-color: #dbeafe;
-  color: #1e40af;
+  background-color: #1b1416;
+  color: #f8f5f0;
 }
 
 .table-note {
   margin: 12px 0 0;
   padding-top: 10px;
-  border-top: 1px dashed #e5e7eb;
-  font-size: 0.775rem;
-  color: #6b7280;
+  border-top: 1px dashed #c9beb3;
+  font-size: 0.78rem;
+  color: #9a8f89;
   line-height: 1.5;
 }
 
 .state-card {
   padding: 44px 24px;
   text-align: center;
-  border-radius: 12px;
-  background-color: #f9fafb;
-  border: 1px dashed #d1d5db;
-  color: #6b7280;
-}
-
-.empty-icon {
-  font-size: 2.25rem;
-  margin-bottom: 8px;
+  border-radius: 16px;
+  background-color: #f8f5f0;
+  border: 1px dashed #c9beb3;
+  color: #9a8f89;
 }
 
 .empty-title {
   font-weight: 700;
-  color: #374151;
+  color: #1b1416;
   margin: 0 0 4px;
 }
 
 .empty-desc {
   font-size: 0.85rem;
-  color: #9ca3af;
+  color: #9a8f89;
   margin: 0;
 }
 
@@ -684,6 +754,18 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 
   .btn-run {
     width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-run {
+    transition: none;
+  }
+
+  .spinner-small,
+  .spinner,
+  .alert {
+    animation: none;
   }
 }
 </style>

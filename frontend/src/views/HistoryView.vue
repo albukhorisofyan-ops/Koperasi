@@ -78,9 +78,22 @@ onMounted(() => {
         <p class="page-subtitle">Daftar penjualan barang koperasi yang telah tersimpan di database</p>
       </div>
       <div class="header-actions">
-        <button class="btn-refresh" :disabled="loading" @click="fetchTransactions">
-          <span v-if="loading">Memuat...</span>
-          <span v-else>🔄 Muat Ulang</span>
+        <button type="button" class="btn-refresh" :disabled="loading" @click="fetchTransactions">
+          <svg
+            class="icon-svg"
+            :class="{ spinning: loading }"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          <span>{{ loading ? 'Memuat...' : 'Muat Ulang' }}</span>
         </button>
       </div>
     </div>
@@ -93,13 +106,28 @@ onMounted(() => {
 
     <!-- State Error -->
     <div v-else-if="error" class="state-card error-state">
-      <p class="error-msg">⚠️ {{ error }}</p>
-      <button class="btn-retry" @click="fetchTransactions">Coba Lagi</button>
+      <p class="error-msg">
+        <svg
+          class="icon-svg inline-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+          <line x1="12" y1="9" x2="12" y2="13" />
+          <line x1="12" y1="17" x2="12.01" y2="17" />
+        </svg>
+        <span>{{ error }}</span>
+      </p>
+      <button type="button" class="btn-retry" @click="fetchTransactions">Coba Lagi</button>
     </div>
 
     <!-- State Kosong -->
     <div v-else-if="transactions.length === 0" class="state-card empty-state">
-      <div class="empty-icon">📜</div>
       <p class="empty-title">Belum ada riwayat transaksi</p>
       <p class="empty-desc">Transaksi yang berhasil di-checkout kasir akan tercatat di sini.</p>
     </div>
@@ -123,23 +151,37 @@ onMounted(() => {
             class="history-row"
             @click="openTransactionDetail(trx.id)"
           >
-            <td class="font-bold text-primary">#{{ trx.id }}</td>
-            <td class="text-muted">{{ formatDate(trx.created_at) }}</td>
+            <td class="font-bold text-primary num">#{{ trx.id }}</td>
+            <td class="text-muted num">{{ formatDate(trx.created_at) }}</td>
             <td>
-              <span class="badge-item-count">
+              <span class="badge-item-count num">
                 {{ trx.items ? trx.items.length : 0 }} jenis barang
               </span>
             </td>
-            <td class="text-right font-bold text-success">
+            <td class="text-right font-bold text-accent num">
               {{ formatRupiah(trx.total) }}
             </td>
             <td class="text-center">
               <button
+                type="button"
                 class="btn-detail"
                 title="Lihat Rincian Barang"
                 @click.stop="openTransactionDetail(trx.id)"
               >
-                🔍 Detail
+                <svg
+                  class="icon-svg-sm"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <span>Detail</span>
               </button>
             </td>
           </tr>
@@ -157,10 +199,30 @@ onMounted(() => {
         <div class="detail-header">
           <div>
             <span class="detail-badge">Detail Penjualan</span>
-            <h2 class="detail-title">Transaksi #{{ selectedTransaction.id }}</h2>
-            <div class="detail-time">{{ formatDate(selectedTransaction.created_at) }}</div>
+            <h2 class="detail-title num">Transaksi #{{ selectedTransaction.id }}</h2>
+            <div class="detail-time num">{{ formatDate(selectedTransaction.created_at) }}</div>
           </div>
-          <button class="btn-close-modal" title="Tutup" @click="closeDetailModal">✕</button>
+          <button
+            type="button"
+            class="btn-close-modal"
+            title="Tutup"
+            aria-label="Tutup"
+            @click="closeDetailModal"
+          >
+            <svg
+              class="icon-svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
         </div>
 
         <div class="divider"></div>
@@ -173,8 +235,12 @@ onMounted(() => {
 
         <!-- Error State Detail -->
         <div v-else-if="detailError" class="detail-error">
-          <p>⚠️ {{ detailError }}</p>
-          <button class="btn-retry-detail" @click="openTransactionDetail(selectedTransaction.id)">
+          <p>{{ detailError }}</p>
+          <button
+            type="button"
+            class="btn-retry-detail"
+            @click="openTransactionDetail(selectedTransaction.id)"
+          >
             Coba Lagi
           </button>
         </div>
@@ -196,9 +262,9 @@ onMounted(() => {
                   <td class="font-semibold">
                     {{ item.product ? item.product.name : `Barang #${item.product_id}` }}
                   </td>
-                  <td class="text-center text-muted">{{ item.quantity }} pcs</td>
-                  <td class="text-right text-muted">{{ formatRupiah(item.price_at_purchase) }}</td>
-                  <td class="text-right font-bold">{{ formatRupiah(item.subtotal) }}</td>
+                  <td class="text-center text-muted num">{{ item.quantity }} pcs</td>
+                  <td class="text-right text-muted num">{{ formatRupiah(item.price_at_purchase) }}</td>
+                  <td class="text-right font-bold num">{{ formatRupiah(item.subtotal) }}</td>
                 </tr>
               </tbody>
             </table>
@@ -208,11 +274,11 @@ onMounted(() => {
 
           <div class="detail-total-row">
             <span class="total-label">TOTAL AKHIR:</span>
-            <span class="total-amount">{{ formatRupiah(selectedTransaction.total) }}</span>
+            <span class="total-amount num">{{ formatRupiah(selectedTransaction.total) }}</span>
           </div>
 
           <div class="detail-actions">
-            <button class="btn-modal-close" @click="closeDetailModal">Tutup</button>
+            <button type="button" class="btn-modal-close" @click="closeDetailModal">Tutup</button>
           </div>
         </div>
       </div>
@@ -222,10 +288,15 @@ onMounted(() => {
 
 <style scoped>
 .history-container {
-  max-width: 1100px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 24px 16px;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  padding: 28px 20px 56px;
+  font-family: 'Playfair Display', Georgia, serif;
+  color: #1b1416;
+}
+
+.num {
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .header-row {
@@ -238,32 +309,37 @@ onMounted(() => {
 }
 
 .page-title {
-  font-size: 1.6rem;
+  font-size: 1.65rem;
   font-weight: 700;
-  color: #1f2937;
+  color: #6e1f2f;
   margin: 0;
 }
 
 .page-subtitle {
   font-size: 0.9rem;
-  color: #6b7280;
+  color: #9a8f89;
   margin: 4px 0 0;
 }
 
 .btn-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 8px 16px;
-  background-color: #f3f4f6;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  color: #374151;
+  background-color: #f8f5f0;
+  border: 1px solid #d8cfc4;
+  border-radius: 999px;
+  color: #1b1416;
+  font-family: 'Playfair Display', Georgia, serif;
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: border-color 0.2s ease, color 0.2s ease;
 }
 
 .btn-refresh:hover:not(:disabled) {
-  background-color: #e5e7eb;
+  border-color: #6e1f2f;
+  color: #6e1f2f;
 }
 
 .btn-refresh:disabled {
@@ -271,30 +347,46 @@ onMounted(() => {
   cursor: not-allowed;
 }
 
+.icon-svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.icon-svg-sm {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.inline-icon {
+  vertical-align: text-bottom;
+  margin-right: 6px;
+}
+
+.spinning {
+  animation: spin 0.9s linear infinite;
+}
+
 .state-card {
   padding: 56px 24px;
   text-align: center;
-  border-radius: 12px;
-  background-color: #ffffff;
-  border: 1px dashed #d1d5db;
-  color: #6b7280;
-}
-
-.empty-icon {
-  font-size: 3rem;
-  margin-bottom: 12px;
+  border-radius: 16px;
+  background-color: #f8f5f0;
+  border: 1px dashed #c9beb3;
+  color: #9a8f89;
 }
 
 .empty-title {
   font-size: 1.15rem;
   font-weight: 700;
-  color: #1f2937;
+  color: #1b1416;
   margin: 0 0 6px;
 }
 
 .empty-desc {
   font-size: 0.875rem;
-  color: #6b7280;
+  color: #9a8f89;
   margin: 0;
 }
 
@@ -302,8 +394,8 @@ onMounted(() => {
   width: 32px;
   height: 32px;
   margin: 0 auto 12px;
-  border: 3px solid #e5e7eb;
-  border-top-color: #3b82f6;
+  border: 3px solid #dfd6cb;
+  border-top-color: #6e1f2f;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -313,33 +405,34 @@ onMounted(() => {
 }
 
 .error-state {
-  background-color: #fef2f2;
-  border-color: #fecaca;
+  background-color: #f5e9ec;
+  border-color: #d8b4bc;
 }
 
 .error-msg {
-  color: #dc2626;
-  font-weight: 500;
-  margin-bottom: 12px;
+  color: #6e1f2f;
+  font-weight: 600;
+  margin: 0 0 12px;
 }
 
 .btn-retry {
   padding: 8px 18px;
-  background-color: #dc2626;
-  color: white;
+  background-color: #6e1f2f;
+  color: #f8f5f0;
   border: none;
-  border-radius: 6px;
-  font-weight: 500;
+  border-radius: 999px;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 600;
   cursor: pointer;
 }
 
 /* Tabel Riwayat */
 .table-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
+  background-color: #f8f5f0;
+  border: 1px solid #dfd6cb;
+  border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 2px 10px rgba(27, 20, 22, 0.05);
 }
 
 .history-table {
@@ -350,63 +443,43 @@ onMounted(() => {
 }
 
 .history-table th {
-  background-color: #f9fafb;
+  background-color: #ede6dd;
   padding: 14px 18px;
-  font-size: 0.825rem;
+  font-size: 0.8rem;
   font-weight: 700;
-  color: #4b5563;
+  color: #1b1416;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid #e5e7eb;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid #dfd6cb;
 }
 
 .history-table td {
   padding: 16px 18px;
-  border-bottom: 1px solid #f3f4f6;
-  color: #1f2937;
+  border-bottom: 1px solid #e8e0d6;
+  color: #1b1416;
 }
 
 .history-row {
   cursor: pointer;
-  transition: background-color 0.15s;
+  transition: background-color 0.15s ease;
 }
 
 .history-row:hover {
-  background-color: #f8fafc;
+  background-color: #ede6dd;
 }
 
-.font-bold {
-  font-weight: 700;
-}
-
-.font-semibold {
-  font-weight: 600;
-}
-
-.text-primary {
-  color: #2563eb;
-}
-
-.text-success {
-  color: #059669;
-}
-
-.text-muted {
-  color: #6b7280;
-}
-
-.text-right {
-  text-align: right;
-}
-
-.text-center {
-  text-align: center;
-}
+.font-bold { font-weight: 700; }
+.font-semibold { font-weight: 600; }
+.text-primary { color: #6e1f2f; }
+.text-accent { color: #1b1416; }
+.text-muted { color: #9a8f89; }
+.text-right { text-align: right; }
+.text-center { text-align: center; }
 
 .badge-item-count {
   display: inline-block;
-  background-color: #f1f5f9;
-  color: #475569;
+  background-color: #ede6dd;
+  color: #1b1416;
   font-size: 0.8rem;
   font-weight: 600;
   padding: 3px 10px;
@@ -414,26 +487,32 @@ onMounted(() => {
 }
 
 .btn-detail {
-  padding: 6px 12px;
-  background-color: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #2563eb;
-  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background-color: #ede6dd;
+  border: 1px solid #d0c6ba;
+  color: #6e1f2f;
+  border-radius: 999px;
+  font-family: 'Playfair Display', Georgia, serif;
   font-size: 0.825rem;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  transition: all 0.15s;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 }
 
 .btn-detail:hover {
-  background-color: #dbeafe;
+  background-color: #6e1f2f;
+  border-color: #6e1f2f;
+  color: #f8f5f0;
 }
 
 /* Modal Backdrop */
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.6);
+  background-color: rgba(27, 20, 22, 0.55);
   backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
@@ -449,12 +528,14 @@ onMounted(() => {
 }
 
 .detail-card {
-  background-color: #ffffff;
+  background-color: #f8f5f0;
+  color: #1b1416;
+  border: 1px solid #dfd6cb;
   width: 100%;
   max-width: 600px;
   border-radius: 16px;
   padding: 24px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 20px 30px rgba(27, 20, 22, 0.2);
   animation: scaleUp 0.2s ease-out;
 }
 
@@ -471,8 +552,8 @@ onMounted(() => {
 
 .detail-badge {
   display: inline-block;
-  background-color: #dbeafe;
-  color: #1e40af;
+  background-color: #ede6dd;
+  color: #6e1f2f;
   font-size: 0.775rem;
   font-weight: 700;
   padding: 3px 10px;
@@ -482,33 +563,33 @@ onMounted(() => {
 
 .detail-title {
   font-size: 1.35rem;
-  font-weight: 800;
-  color: #111827;
+  font-weight: 700;
+  color: #6e1f2f;
   margin: 0;
 }
 
 .detail-time {
   font-size: 0.825rem;
-  color: #6b7280;
+  color: #9a8f89;
   margin-top: 4px;
 }
 
 .btn-close-modal {
   background: none;
   border: none;
-  font-size: 1.25rem;
-  color: #9ca3af;
+  color: #9a8f89;
   cursor: pointer;
-  padding: 4px 8px;
-  line-height: 1;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
 }
 
 .btn-close-modal:hover {
-  color: #1f2937;
+  color: #6e1f2f;
 }
 
 .divider {
-  border-top: 1px solid #f1f5f9;
+  border-top: 1px solid #e5ddd3;
   margin: 18px 0;
 }
 
@@ -516,16 +597,22 @@ onMounted(() => {
 .detail-error {
   padding: 32px 16px;
   text-align: center;
-  color: #6b7280;
+  color: #9a8f89;
+}
+
+.detail-error p {
+  color: #6e1f2f;
+  font-weight: 600;
 }
 
 .btn-retry-detail {
   margin-top: 8px;
   padding: 6px 14px;
-  background-color: #dc2626;
-  color: white;
+  background-color: #6e1f2f;
+  color: #f8f5f0;
   border: none;
-  border-radius: 6px;
+  border-radius: 999px;
+  font-family: 'Playfair Display', Georgia, serif;
   cursor: pointer;
 }
 
@@ -544,32 +631,32 @@ onMounted(() => {
   padding: 8px 12px;
   font-size: 0.775rem;
   font-weight: 700;
-  color: #64748b;
+  color: #9a8f89;
   text-transform: uppercase;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid #dfd6cb;
 }
 
 .items-table td {
   padding: 10px 12px;
-  border-bottom: 1px solid #f8fafc;
+  border-bottom: 1px solid #ede6dd;
 }
 
 .detail-total-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 1.15rem;
+  font-size: 1.1rem;
   margin-bottom: 20px;
 }
 
 .total-label {
-  font-weight: 800;
-  color: #0f172a;
+  font-weight: 700;
+  color: #1b1416;
 }
 
 .total-amount {
-  font-weight: 900;
-  color: #059669;
+  font-weight: 700;
+  color: #6e1f2f;
   font-size: 1.35rem;
 }
 
@@ -580,17 +667,18 @@ onMounted(() => {
 
 .btn-modal-close {
   padding: 10px 24px;
-  background-color: #2563eb;
-  color: white;
+  background-color: #6e1f2f;
+  color: #f8f5f0;
   border: none;
-  border-radius: 8px;
-  font-weight: 600;
+  border-radius: 10px;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.15s;
+  transition: background-color 0.15s ease;
 }
 
 .btn-modal-close:hover {
-  background-color: #1d4ed8;
+  background-color: #561624;
 }
 
 @media (max-width: 640px) {
@@ -600,6 +688,22 @@ onMounted(() => {
   .history-table th,
   .history-table td {
     padding: 10px 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-refresh,
+  .history-row,
+  .btn-detail,
+  .btn-modal-close {
+    transition: none;
+  }
+
+  .spinning,
+  .spinner,
+  .modal-backdrop,
+  .detail-card {
+    animation: none;
   }
 }
 </style>

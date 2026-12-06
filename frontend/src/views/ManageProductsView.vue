@@ -371,31 +371,102 @@ onMounted(() => {
   <div class="manage-container">
     <div class="header-row">
       <div>
-        <h1 class="page-title">Kelola Barang & Stok</h1>
+        <h1 class="page-title">Kelola Barang &amp; Stok</h1>
         <p class="page-subtitle">Tambah barang baru, perbarui nama/harga, atau tambah stok barang (restock)</p>
       </div>
       <div class="header-actions">
-        <button class="btn-refresh" :disabled="loading" @click="fetchProducts">
-          <span v-if="loading">Memuat...</span>
-          <span v-else>🔄 Muat Ulang</span>
+        <button type="button" class="btn-refresh" :disabled="loading" @click="fetchProducts">
+          <svg
+            class="icon-svg"
+            :class="{ spinning: loading }"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          <span>{{ loading ? 'Memuat...' : 'Muat Ulang' }}</span>
         </button>
       </div>
     </div>
 
     <!-- Alert Sukses Toast/Banner -->
     <div v-if="successNotice" class="alert-banner alert-success">
-      <span>✓ {{ successNotice }}</span>
-      <button class="btn-close-alert" @click="successNotice = null">✕</button>
+      <span class="alert-inline">
+        <svg
+          class="icon-svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.4"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        <span>{{ successNotice }}</span>
+      </span>
+      <button type="button" class="btn-close-alert" aria-label="Tutup" @click="successNotice = null">
+        <svg
+          class="icon-svg-sm"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="18" y1="6" x2="6" y2="18" />
+          <line x1="6" y1="6" x2="18" y2="18" />
+        </svg>
+      </button>
     </div>
 
     <!-- Formulir Tambah Barang Baru -->
     <div class="card form-card">
-      <h2 class="card-title">➕ Tambah Barang Baru</h2>
+      <h2 class="card-title">Tambah Barang Baru</h2>
       <p class="card-subtitle">Masukkan rincian nama, harga satuan, dan stok awal barang</p>
 
       <div v-if="createError" class="alert-banner alert-danger">
-        <span>⚠️ {{ createError }}</span>
-        <button class="btn-close-alert" @click="createError = null">✕</button>
+        <span class="alert-inline">
+          <svg
+            class="icon-svg"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="8" x2="12" y2="12" />
+            <line x1="12" y1="16" x2="12.01" y2="16" />
+          </svg>
+          <span>{{ createError }}</span>
+        </span>
+        <button type="button" class="btn-close-alert" aria-label="Tutup" @click="createError = null">
+          <svg
+            class="icon-svg-sm"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
       </div>
 
       <form class="create-form" @submit.prevent="handleCreateProduct">
@@ -417,7 +488,7 @@ onMounted(() => {
             type="number"
             min="1"
             placeholder="Contoh: 3500"
-            class="form-input"
+            class="form-input num"
             required
           />
         </div>
@@ -429,7 +500,7 @@ onMounted(() => {
             type="number"
             min="0"
             placeholder="Contoh: 50"
-            class="form-input"
+            class="form-input num"
             required
           />
         </div>
@@ -466,7 +537,7 @@ onMounted(() => {
     <!-- Tabel Daftar Barang -->
     <div class="card table-card">
       <div class="table-card-header">
-        <h2 class="card-title">📦 Daftar Inventaris Barang ({{ products.length }} produk)</h2>
+        <h2 class="card-title num">Daftar Inventaris Barang ({{ products.length }} produk)</h2>
         <div class="search-box">
           <input
             v-model="searchQuery"
@@ -485,8 +556,8 @@ onMounted(() => {
 
       <!-- State Error -->
       <div v-else-if="listError" class="state-card error-state">
-        <p class="error-msg">⚠️ {{ listError }}</p>
-        <button class="btn-retry" @click="fetchProducts">Coba Lagi</button>
+        <p class="error-msg">{{ listError }}</p>
+        <button type="button" class="btn-retry" @click="fetchProducts">Coba Lagi</button>
       </div>
 
       <!-- State Kosong -->
@@ -509,12 +580,12 @@ onMounted(() => {
           </thead>
           <tbody>
             <tr v-for="product in filteredProducts" :key="product.id">
-              <td class="font-mono text-muted">#{{ product.id }}</td>
+              <td class="text-muted num">#{{ product.id }}</td>
               <td class="font-bold text-dark">{{ product.name }}</td>
-              <td class="font-semibold text-success">{{ formatRupiah(product.price) }}</td>
+              <td class="font-semibold text-price num">{{ formatRupiah(product.price) }}</td>
               <td>
                 <span
-                  class="stock-badge"
+                  class="stock-badge num"
                   :class="{
                     'badge-danger': product.stock === 0,
                     'badge-warning': product.stock > 0 && product.stock <= 5,
@@ -526,32 +597,76 @@ onMounted(() => {
               </td>
               <td class="text-center actions-cell">
                 <button
+                  type="button"
                   class="btn-action btn-image"
                   title="Ganti Gambar Barang"
                   @click="openImageModal(product)"
                 >
-                  🖼️ Gambar
+                  <svg
+                    class="icon-svg-sm"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                    <circle cx="8.5" cy="8.5" r="1.5" />
+                    <polyline points="21 15 16 10 5 21" />
+                  </svg>
+                  <span>Gambar</span>
                 </button>
                 <button
+                  type="button"
                   class="btn-action btn-edit"
                   title="Ubah Nama atau Harga"
                   @click="openEditModal(product)"
                 >
-                  ✏️ Ubah
+                  <svg
+                    class="icon-svg-sm"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 20h9" />
+                    <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                  </svg>
+                  <span>Ubah</span>
                 </button>
                 <button
+                  type="button"
                   class="btn-action btn-restock"
                   title="Tambah Stok (Restock)"
                   @click="openRestockModal(product)"
                 >
-                  ➕ Tambah Stok
+                  <span>+ Tambah Stok</span>
                 </button>
                 <button
+                  type="button"
                   class="btn-action btn-deactivate"
                   title="Nonaktifkan Barang"
                   @click="openDeactivateModal(product)"
                 >
-                  🚫 Nonaktifkan
+                  <svg
+                    class="icon-svg-sm"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+                  </svg>
+                  <span>Nonaktifkan</span>
                 </button>
               </td>
             </tr>
@@ -564,12 +679,26 @@ onMounted(() => {
     <div v-if="editModal.open" class="modal-backdrop" @click.self="closeEditModal">
       <div class="modal-card">
         <div class="modal-header">
-          <h3 class="modal-title">✏️ Ubah Nama / Harga Barang</h3>
-          <button class="btn-close-modal" @click="closeEditModal">✕</button>
+          <h3 class="modal-title">Ubah Nama / Harga Barang</h3>
+          <button type="button" class="btn-close-modal" aria-label="Tutup" @click="closeEditModal">
+            <svg
+              class="icon-svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
         </div>
 
         <div v-if="editModal.error" class="alert-banner alert-danger">
-          <span>⚠️ {{ editModal.error }}</span>
+          <span>{{ editModal.error }}</span>
         </div>
 
         <form @submit.prevent="handleUpdateProduct">
@@ -589,7 +718,7 @@ onMounted(() => {
                 v-model="editModal.price"
                 type="number"
                 min="1"
-                class="form-input"
+                class="form-input num"
                 required
               />
             </div>
@@ -621,12 +750,26 @@ onMounted(() => {
     <div v-if="imageModal.open" class="modal-backdrop" @click.self="closeImageModal">
       <div class="modal-card">
         <div class="modal-header">
-          <h3 class="modal-title">🖼️ Ganti Gambar Barang</h3>
-          <button class="btn-close-modal" @click="closeImageModal">✕</button>
+          <h3 class="modal-title">Ganti Gambar Barang</h3>
+          <button type="button" class="btn-close-modal" aria-label="Tutup" @click="closeImageModal">
+            <svg
+              class="icon-svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
         </div>
 
         <div v-if="imageModal.error" class="alert-banner alert-danger">
-          <span>⚠️ {{ imageModal.error }}</span>
+          <span>{{ imageModal.error }}</span>
         </div>
 
         <form @submit.prevent="handleUploadImage">
@@ -683,19 +826,33 @@ onMounted(() => {
     <div v-if="restockModal.open" class="modal-backdrop" @click.self="closeRestockModal">
       <div class="modal-card">
         <div class="modal-header">
-          <h3 class="modal-title">📦 Tambah Stok (Restock)</h3>
-          <button class="btn-close-modal" @click="closeRestockModal">✕</button>
+          <h3 class="modal-title">Tambah Stok (Restock)</h3>
+          <button type="button" class="btn-close-modal" aria-label="Tutup" @click="closeRestockModal">
+            <svg
+              class="icon-svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
         </div>
 
         <div v-if="restockModal.error" class="alert-banner alert-danger">
-          <span>⚠️ {{ restockModal.error }}</span>
+          <span>{{ restockModal.error }}</span>
         </div>
 
         <form @submit.prevent="handleRestockProduct">
           <div class="modal-body">
             <div class="restock-product-info">
               <div class="info-name">{{ restockModal.name }}</div>
-              <div class="info-stock">Sisa stok saat ini: <strong>{{ restockModal.currentStock }} pcs</strong></div>
+              <div class="info-stock num">Sisa stok saat ini: <strong>{{ restockModal.currentStock }} pcs</strong></div>
             </div>
 
             <div class="form-group mb-3">
@@ -704,16 +861,16 @@ onMounted(() => {
                 v-model="restockModal.quantity"
                 type="number"
                 min="1"
-                class="form-input font-bold"
+                class="form-input font-bold num"
                 placeholder="Jumlah tambahan, misal: 10"
                 required
               />
               <span class="form-hint">Kuantitas ini akan ditambahkan ke stok saat ini (bukan menimpa).</span>
             </div>
 
-            <div class="restock-preview">
+            <div class="restock-preview num">
               Stok setelah restock:
-              <strong class="text-success">
+              <strong class="text-maroon">
                 {{ restockModal.currentStock + (parseInt(restockModal.quantity, 10) || 0) }} pcs
               </strong>
             </div>
@@ -730,11 +887,11 @@ onMounted(() => {
             </button>
             <button
               type="submit"
-              class="btn-primary btn-success-action"
+              class="btn-primary"
               :disabled="restockModal.loading"
             >
               <span v-if="restockModal.loading">Menambahkan...</span>
-              <span v-else>➕ Tambah Stok</span>
+              <span v-else>+ Tambah Stok</span>
             </button>
           </div>
         </form>
@@ -745,12 +902,26 @@ onMounted(() => {
     <div v-if="deactivateModal.open" class="modal-backdrop" @click.self="closeDeactivateModal">
       <div class="modal-card">
         <div class="modal-header">
-          <h3 class="modal-title">🚫 Nonaktifkan Barang</h3>
-          <button class="btn-close-modal" @click="closeDeactivateModal">✕</button>
+          <h3 class="modal-title">Nonaktifkan Barang</h3>
+          <button type="button" class="btn-close-modal" aria-label="Tutup" @click="closeDeactivateModal">
+            <svg
+              class="icon-svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
         </div>
 
         <div v-if="deactivateModal.error" class="alert-banner alert-danger">
-          <span>⚠️ {{ deactivateModal.error }}</span>
+          <span>{{ deactivateModal.error }}</span>
         </div>
 
         <div class="modal-body">
@@ -758,7 +929,7 @@ onMounted(() => {
             Apakah Anda yakin ingin menonaktifkan barang <strong>"{{ deactivateModal.name }}"</strong>?
           </p>
           <div class="deactivate-info-box">
-            ℹ️ <strong>Catatan:</strong> Barang ini tidak akan dihapus permanen. Barang hanya akan disembunyikan dari daftar jual kasir agar seluruh riwayat transaksi sebelumnya tetap utuh di sistem.
+            <strong>Catatan:</strong> Barang ini tidak akan dihapus permanen. Barang hanya akan disembunyikan dari daftar jual kasir agar seluruh riwayat transaksi sebelumnya tetap utuh di sistem.
           </div>
         </div>
 
@@ -788,10 +959,15 @@ onMounted(() => {
 
 <style scoped>
 .manage-container {
-  max-width: 1100px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding: 24px 16px;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  padding: 28px 20px 56px;
+  font-family: 'Playfair Display', Georgia, serif;
+  color: #1b1416;
+}
+
+.num {
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .header-row {
@@ -804,32 +980,37 @@ onMounted(() => {
 }
 
 .page-title {
-  font-size: 1.6rem;
+  font-size: 1.65rem;
   font-weight: 700;
-  color: #1f2937;
+  color: #6e1f2f;
   margin: 0;
 }
 
 .page-subtitle {
   font-size: 0.9rem;
-  color: #6b7280;
+  color: #9a8f89;
   margin: 4px 0 0;
 }
 
 .btn-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   padding: 8px 16px;
-  background-color: #f3f4f6;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  color: #374151;
+  background-color: #f8f5f0;
+  border: 1px solid #d8cfc4;
+  border-radius: 999px;
+  color: #1b1416;
+  font-family: 'Playfair Display', Georgia, serif;
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: border-color 0.2s ease, color 0.2s ease;
 }
 
 .btn-refresh:hover:not(:disabled) {
-  background-color: #e5e7eb;
+  border-color: #6e1f2f;
+  color: #6e1f2f;
 }
 
 .btn-refresh:disabled {
@@ -837,45 +1018,69 @@ onMounted(() => {
   cursor: not-allowed;
 }
 
+.icon-svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.icon-svg-sm {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.spinning {
+  animation: spin 0.9s linear infinite;
+}
+
 /* Alert Banners */
 .alert-banner {
   padding: 12px 16px;
-  border-radius: 8px;
+  border-radius: 12px;
   margin-bottom: 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   font-size: 0.9rem;
-  font-weight: 500;
+  font-weight: 600;
+}
+
+.alert-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .alert-success {
-  background-color: #d1fae5;
-  color: #065f46;
-  border: 1px solid #a7f3d0;
+  background-color: #f8f5f0;
+  color: #1b1416;
+  border: 1px solid #6e1f2f;
 }
 
 .alert-danger {
-  background-color: #fee2e2;
-  color: #991b1b;
-  border: 1px solid #fecaca;
+  background-color: #f5e9ec;
+  color: #6e1f2f;
+  border: 1px solid #d8b4bc;
 }
 
 .btn-close-alert {
   background: none;
   border: none;
   color: inherit;
-  font-size: 1rem;
   cursor: pointer;
-  padding: 0 4px;
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
 }
 
 /* Cards */
 .card {
-  background-color: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  background-color: #f8f5f0;
+  border: 1px solid #dfd6cb;
+  border-radius: 16px;
+  box-shadow: 0 2px 10px rgba(27, 20, 22, 0.05);
   margin-bottom: 24px;
 }
 
@@ -884,15 +1089,15 @@ onMounted(() => {
 }
 
 .card-title {
-  font-size: 1.15rem;
+  font-size: 1.2rem;
   font-weight: 700;
-  color: #1f2937;
+  color: #6e1f2f;
   margin: 0 0 4px;
 }
 
 .card-subtitle {
   font-size: 0.85rem;
-  color: #6b7280;
+  color: #9a8f89;
   margin: 0 0 20px;
 }
 
@@ -912,7 +1117,7 @@ onMounted(() => {
 .form-label {
   font-size: 0.825rem;
   font-weight: 600;
-  color: #374151;
+  color: #1b1416;
   margin-bottom: 6px;
 }
 
@@ -922,22 +1127,25 @@ onMounted(() => {
 
 .form-input {
   padding: 10px 14px;
+  font-family: 'Playfair Display', Georgia, serif;
   font-size: 0.9rem;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
+  color: #1b1416;
+  background-color: #ffffff;
+  border: 1px solid #d0c6ba;
+  border-radius: 10px;
   outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
   box-sizing: border-box;
 }
 
 .form-input:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  border-color: #6e1f2f;
+  box-shadow: 0 0 0 3px rgba(110, 31, 47, 0.12);
 }
 
 .form-hint {
   font-size: 0.75rem;
-  color: #6b7280;
+  color: #9a8f89;
   margin-top: 4px;
 }
 
@@ -947,7 +1155,7 @@ onMounted(() => {
 
 .file-input {
   padding: 8px;
-  background-color: #f9fafb;
+  background-color: #ede6dd;
   cursor: pointer;
 }
 
@@ -955,45 +1163,46 @@ onMounted(() => {
   margin-top: 10px;
   width: 120px;
   height: 120px;
-  border: 1px solid #e5e7eb;
-  border-radius: 10px;
-  background-color: #f9fafb;
+  border: 1px solid #dfd6cb;
+  border-radius: 12px;
+  background-color: #ede6dd;
   overflow: hidden;
 }
 
 .image-preview img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
 }
 
 .btn-submit-product {
   padding: 10px 20px;
-  background-color: #2563eb;
-  color: white;
+  background-color: #6e1f2f;
+  color: #f8f5f0;
   border: none;
-  border-radius: 8px;
-  font-weight: 600;
+  border-radius: 10px;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 700;
   font-size: 0.9rem;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.15s;
+  transition: background-color 0.15s ease;
 }
 
 .btn-submit-product:hover:not(:disabled) {
-  background-color: #1d4ed8;
+  background-color: #561624;
 }
 
 .btn-submit-product:disabled {
-  background-color: #9ca3af;
+  background-color: #9a8f89;
   cursor: not-allowed;
 }
 
 /* Table Card */
 .table-card-header {
   padding: 20px 24px;
-  border-bottom: 1px solid #f3f4f6;
+  border-bottom: 1px solid #e5ddd3;
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -1003,15 +1212,22 @@ onMounted(() => {
 
 .search-input-small {
   padding: 8px 14px;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  font-size: 0.85rem;
-  width: 220px;
+  font-family: 'Playfair Display', Georgia, serif;
+  color: #1b1416;
+  background-color: #ffffff;
+  border: 1px solid #d0c6ba;
+  border-radius: 10px;
+  font-size: 0.875rem;
+  width: 240px;
   outline: none;
 }
 
+.search-input-small::placeholder {
+  color: #9a8f89;
+}
+
 .search-input-small:focus {
-  border-color: #3b82f6;
+  border-color: #6e1f2f;
 }
 
 .table-responsive {
@@ -1026,101 +1242,119 @@ onMounted(() => {
 }
 
 .product-table th {
-  background-color: #f9fafb;
+  background-color: #ede6dd;
   padding: 12px 20px;
   font-size: 0.8rem;
   font-weight: 700;
-  color: #4b5563;
+  color: #1b1416;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  border-bottom: 1px solid #e5e7eb;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid #dfd6cb;
 }
 
 .product-table td {
   padding: 14px 20px;
-  border-bottom: 1px solid #f3f4f6;
+  border-bottom: 1px solid #e8e0d6;
 }
 
 .actions-cell {
   display: flex;
   justify-content: center;
   gap: 8px;
+  flex-wrap: wrap;
 }
 
 .btn-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 6px 12px;
+  font-family: 'Playfair Display', Georgia, serif;
   font-size: 0.8rem;
   font-weight: 600;
-  border-radius: 6px;
+  border-radius: 999px;
   cursor: pointer;
-  border: 1px solid transparent;
-  transition: all 0.15s;
+  border: 1px solid #d0c6ba;
+  background-color: #ede6dd;
+  color: #1b1416;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.btn-edit {
-  background-color: #f0fdf4;
-  border-color: #bbf7d0;
-  color: #166534;
-}
-
+.btn-image:hover,
 .btn-edit:hover {
-  background-color: #dcfce7;
-}
-
-.btn-image {
-  background-color: #faf5ff;
-  border-color: #e9d5ff;
-  color: #6b21a8;
-}
-
-.btn-image:hover {
-  background-color: #f3e8ff;
+  border-color: #6e1f2f;
+  color: #6e1f2f;
 }
 
 .btn-restock {
-  background-color: #eff6ff;
-  border-color: #bfdbfe;
-  color: #1e40af;
+  background-color: #6e1f2f;
+  border-color: #6e1f2f;
+  color: #f8f5f0;
 }
 
 .btn-restock:hover {
-  background-color: #dbeafe;
+  background-color: #561624;
+  border-color: #561624;
+}
+
+.btn-deactivate {
+  background-color: #f5e9ec;
+  border-color: #d8b4bc;
+  color: #6e1f2f;
+}
+
+.btn-deactivate:hover {
+  background-color: #6e1f2f;
+  border-color: #6e1f2f;
+  color: #f8f5f0;
 }
 
 .stock-badge {
+  display: inline-block;
   padding: 4px 10px;
   border-radius: 9999px;
   font-size: 0.8rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .badge-success {
-  background-color: #d1fae5;
-  color: #065f46;
+  background-color: #6e1f2f;
+  color: #f8f5f0;
 }
 
 .badge-warning {
-  background-color: #fef3c7;
-  color: #92400e;
+  background-color: #ede6dd;
+  color: #6e1f2f;
+  border: 1px solid #d8b4bc;
 }
 
 .badge-danger {
-  background-color: #fee2e2;
-  color: #991b1b;
+  background-color: #9a8f89;
+  color: #f8f5f0;
 }
 
 .state-card {
   padding: 48px 24px;
   text-align: center;
-  color: #6b7280;
+  color: #9a8f89;
+}
+
+.error-state {
+  background-color: #f5e9ec;
+  color: #6e1f2f;
+}
+
+.error-msg {
+  color: #6e1f2f;
+  font-weight: 600;
 }
 
 .spinner {
   width: 32px;
   height: 32px;
   margin: 0 auto 12px;
-  border: 3px solid #e5e7eb;
-  border-top-color: #3b82f6;
+  border: 3px solid #dfd6cb;
+  border-top-color: #6e1f2f;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -1131,10 +1365,11 @@ onMounted(() => {
 
 .btn-retry {
   padding: 8px 18px;
-  background-color: #dc2626;
-  color: white;
+  background-color: #6e1f2f;
+  color: #f8f5f0;
   border: none;
-  border-radius: 6px;
+  border-radius: 999px;
+  font-family: 'Playfair Display', Georgia, serif;
   cursor: pointer;
   margin-top: 8px;
 }
@@ -1143,7 +1378,7 @@ onMounted(() => {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.6);
+  background-color: rgba(27, 20, 22, 0.55);
   backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
@@ -1153,12 +1388,14 @@ onMounted(() => {
 }
 
 .modal-card {
-  background-color: #ffffff;
+  background-color: #f8f5f0;
+  color: #1b1416;
+  border: 1px solid #dfd6cb;
   width: 100%;
   max-width: 480px;
-  border-radius: 14px;
+  border-radius: 16px;
   padding: 24px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 20px 30px rgba(27, 20, 22, 0.2);
 }
 
 .modal-header {
@@ -1169,19 +1406,24 @@ onMounted(() => {
 }
 
 .modal-title {
-  font-size: 1.15rem;
+  font-size: 1.2rem;
   font-weight: 700;
-  color: #111827;
+  color: #6e1f2f;
   margin: 0;
 }
 
 .btn-close-modal {
   background: none;
   border: none;
-  font-size: 1.25rem;
-  color: #9ca3af;
+  color: #9a8f89;
   cursor: pointer;
-  line-height: 1;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.btn-close-modal:hover {
+  color: #6e1f2f;
 }
 
 .modal-body {
@@ -1191,19 +1433,12 @@ onMounted(() => {
 .mb-3 { margin-bottom: 12px; }
 .mb-4 { margin-bottom: 16px; }
 
-.restock-product-info {
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
-  padding: 12px 14px;
-  border-radius: 8px;
-  margin-bottom: 16px;
-}
-
+.restock-product-info,
 .image-product-info {
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background-color: #ede6dd;
+  border: 1px solid #dfd6cb;
   padding: 12px 14px;
-  border-radius: 8px;
+  border-radius: 10px;
   margin-bottom: 16px;
 }
 
@@ -1215,29 +1450,29 @@ onMounted(() => {
 
 .image-empty-hint {
   font-size: 0.85rem;
-  color: #9ca3af;
+  color: #9a8f89;
   margin: 0 0 16px;
 }
 
 .info-name {
   font-weight: 700;
   font-size: 0.95rem;
-  color: #0f172a;
+  color: #1b1416;
 }
 
 .info-stock {
   font-size: 0.85rem;
-  color: #64748b;
+  color: #9a8f89;
   margin-top: 2px;
 }
 
 .restock-preview {
-  background-color: #f0fdf4;
-  border: 1px dashed #86efac;
+  background-color: #ede6dd;
+  border: 1px dashed #c9beb3;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: 10px;
   font-size: 0.875rem;
-  color: #166534;
+  color: #1b1416;
 }
 
 .modal-footer {
@@ -1248,89 +1483,62 @@ onMounted(() => {
 
 .btn-secondary {
   padding: 10px 18px;
-  background-color: #f3f4f6;
-  border: 1px solid #d1d5db;
-  color: #374151;
-  border-radius: 8px;
+  background-color: #ede6dd;
+  border: 1px solid #d0c6ba;
+  color: #1b1416;
+  border-radius: 10px;
+  font-family: 'Playfair Display', Georgia, serif;
   font-weight: 600;
   cursor: pointer;
 }
 
-.btn-primary {
+.btn-primary,
+.btn-danger-action {
   padding: 10px 20px;
-  background-color: #2563eb;
-  color: white;
+  background-color: #6e1f2f;
+  color: #f8f5f0;
   border: none;
-  border-radius: 8px;
-  font-weight: 600;
+  border-radius: 10px;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 700;
   cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
-.btn-primary:hover:not(:disabled) {
-  background-color: #1d4ed8;
+.btn-primary:hover:not(:disabled),
+.btn-danger-action:hover:not(:disabled) {
+  background-color: #561624;
 }
 
-.btn-success-action {
-  background-color: #059669;
-}
-
-.btn-success-action:hover:not(:disabled) {
-  background-color: #047857;
-}
-
-.btn-deactivate {
-  background-color: #fef2f2;
-  border-color: #fecaca;
-  color: #b91c1c;
-}
-
-.btn-deactivate:hover {
-  background-color: #fee2e2;
+.btn-primary:disabled,
+.btn-danger-action:disabled {
+  background-color: #9a8f89;
+  cursor: not-allowed;
 }
 
 .deactivate-confirm-text {
   font-size: 0.95rem;
-  color: #1f2937;
+  color: #1b1416;
   margin: 0 0 12px;
   line-height: 1.5;
 }
 
 .deactivate-info-box {
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  background-color: #ede6dd;
+  border: 1px solid #dfd6cb;
+  border-radius: 10px;
   padding: 12px;
   font-size: 0.825rem;
-  color: #475569;
+  color: #1b1416;
   line-height: 1.45;
-}
-
-.btn-danger-action {
-  padding: 10px 20px;
-  background-color: #dc2626;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background-color 0.15s;
-}
-
-.btn-danger-action:hover:not(:disabled) {
-  background-color: #b91c1c;
-}
-
-.btn-danger-action:disabled {
-  background-color: #fca5a5;
-  cursor: not-allowed;
 }
 
 .font-bold { font-weight: 700; }
 .font-semibold { font-weight: 600; }
-.font-mono { font-family: monospace; }
-.text-muted { color: #6b7280; }
-.text-dark { color: #111827; }
-.text-success { color: #059669; }
+.text-muted { color: #9a8f89; }
+.text-dark { color: #1b1416; }
+.text-price { color: #1b1416; }
+.text-maroon { color: #6e1f2f; }
 .text-center { text-align: center; }
 
 @media (max-width: 800px) {
@@ -1339,6 +1547,22 @@ onMounted(() => {
   }
   .invisible-label {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-refresh,
+  .form-input,
+  .btn-submit-product,
+  .btn-action,
+  .btn-primary,
+  .btn-danger-action {
+    transition: none;
+  }
+
+  .spinning,
+  .spinner {
+    animation: none;
   }
 }
 </style>

@@ -2,12 +2,14 @@
 import { ref, computed, onMounted } from 'vue'
 import { productApi, checkoutApi } from '@/api'
 import { useCart } from '@/composables/useCart'
+import { CATEGORIES, resolveProductCategory } from '@/data/productCategories'
 import ProductImage from '@/utils/productImage'
 
 const products = ref([])
 const loading = ref(false)
 const error = ref(null)
 const searchQuery = ref('')
+const activeCategory = ref(CATEGORIES[0])
 
 // State Checkout
 const isCheckingOut = ref(false)
@@ -40,12 +42,19 @@ const fetchProducts = async () => {
   }
 }
 
+const selectCategory = (category) => {
+  activeCategory.value = category
+}
+
 const filteredProducts = computed(() => {
-  if (!searchQuery.value.trim()) {
-    return products.value
-  }
   const q = searchQuery.value.toLowerCase().trim()
-  return products.value.filter((p) => p.name.toLowerCase().includes(q))
+  const categoryLabel = activeCategory.value.label
+
+  return products.value.filter((p) => {
+    const matchesCategory = categoryLabel === 'Semua Produk' || resolveProductCategory(p) === categoryLabel
+    const matchesSearch = !q || p.name.toLowerCase().includes(q)
+    return matchesCategory && matchesSearch
+  })
 })
 
 const formatRupiah = (number) => {
@@ -116,262 +125,396 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="cashier-layout">
-    <!-- Kolom Kiri: Katalog Barang -->
-    <section class="catalog-section">
-      <div class="header-row">
-        <div>
-          <h1 class="page-title">Daftar Barang Kasir</h1>
-          <p class="page-subtitle">Pilih dan pantau stok barang koperasi secara real-time</p>
-        </div>
-        <div class="header-actions">
-          <button class="btn-refresh" :disabled="loading" @click="fetchProducts">
-            <span v-if="loading">Memuat...</span>
-            <span v-else>🔄 Muat Ulang</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Search Bar -->
-      <div class="search-bar">
-        <input
-          v-model="searchQuery"
-          type="text"
-          placeholder="Cari nama barang..."
-          class="search-input"
-        />
-      </div>
-
-      <!-- State Loading -->
-      <div v-if="loading && products.length === 0" class="state-card loading-state">
-        <div class="spinner"></div>
-        <p>Mengambil data barang dari server...</p>
-      </div>
-
-      <!-- State Error -->
-      <div v-else-if="error" class="state-card error-state">
-        <p class="error-msg">⚠️ {{ error }}</p>
-        <button class="btn-retry" @click="fetchProducts">Coba Lagi</button>
-      </div>
-
-      <!-- State Kosong -->
-      <div v-else-if="filteredProducts.length === 0" class="state-card empty-state">
-        <p v-if="searchQuery">Tidak ada barang dengan nama "{{ searchQuery }}".</p>
-        <p v-else>Belum ada barang aktif yang tersedia di database.</p>
-      </div>
-
-      <!-- Grid Barang -->
-      <div v-else class="product-grid">
-        <div
-          v-for="product in filteredProducts"
-          :key="product.id"
-          class="product-card"
-          :class="{ 'out-of-stock': product.stock === 0 }"
-        >
-          <ProductImage :name="product.name" :image-url="product.image_url" />
-          <div class="product-info">
-            <h3 class="product-name">{{ product.name }}</h3>
-            <div class="product-price">{{ formatRupiah(product.price) }}</div>
+  <div class="cashier-page">
+    <div class="cashier-layout">
+      <!-- Kolom Kiri: Kategori & Katalog Barang -->
+      <section class="catalog-section">
+        <div class="category-bar">
+          <div class="category-group">
+            <h2 class="section-title">Kategori</h2>
+            <nav class="category-chips" aria-label="Kategori produk">
+              <button
+                v-for="category in CATEGORIES"
+                :key="category.slug"
+                type="button"
+                class="category-chip"
+                :class="{ active: activeCategory.slug === category.slug }"
+                :aria-pressed="activeCategory.slug === category.slug"
+                @click="selectCategory(category)"
+              >
+                {{ category.label }}
+              </button>
+            </nav>
           </div>
 
-          <div class="product-stock-section">
-            <span class="stock-label">Sisa Stok:</span>
+          <button
+            type="button"
+            class="btn-refresh"
+            :disabled="loading"
+            @click="fetchProducts"
+          >
+            <svg
+              class="icon-svg"
+              :class="{ spinning: loading }"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+            <span>{{ loading ? 'Memuat...' : 'Muat Ulang' }}</span>
+          </button>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="search-bar">
+          <svg
+            class="search-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            v-model="searchQuery"
+            type="text"
+            placeholder="Cari nama barang..."
+            class="search-input"
+            aria-label="Cari nama barang"
+          />
+        </div>
+
+        <!-- State Loading -->
+        <div v-if="loading && products.length === 0" class="state-card loading-state">
+          <div class="spinner"></div>
+          <p>Mengambil data barang dari server...</p>
+        </div>
+
+        <!-- State Error -->
+        <div v-else-if="error" class="state-card error-state">
+          <p class="error-msg">
+            <svg
+              class="icon-svg inline-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
+            <span>{{ error }}</span>
+          </p>
+          <button type="button" class="btn-retry" @click="fetchProducts">Coba Lagi</button>
+        </div>
+
+        <!-- State Kosong -->
+        <div v-else-if="filteredProducts.length === 0" class="state-card empty-state">
+          <p v-if="searchQuery">Tidak ada barang dengan nama "{{ searchQuery }}".</p>
+          <p v-else>Belum ada barang aktif yang tersedia di kategori ini.</p>
+        </div>
+
+        <!-- Grid Barang -->
+        <div v-else class="product-grid">
+          <article
+            v-for="product in filteredProducts"
+            :key="product.id"
+            class="product-card"
+            :class="{
+              'out-of-stock': product.stock === 0,
+              'in-cart': getItemQuantityInCart(product.id) > 0,
+            }"
+          >
             <span
-              class="stock-badge"
-              :class="{
-                'badge-danger': product.stock === 0,
-                'badge-warning': product.stock > 0 && product.stock <= 5,
-                'badge-success': product.stock > 5,
-              }"
+              class="stock-bubble"
+              :class="{ empty: product.stock === 0 }"
+              :aria-label="`Stok ${product.stock} pcs`"
+              :title="`Sisa stok: ${product.stock} pcs`"
             >
-              {{ product.stock > 0 ? `${product.stock} pcs` : 'Habis' }}
+              {{ product.stock }}
             </span>
-          </div>
 
-          <!-- Tombol Tambah ke Keranjang -->
-          <button
-            class="btn-add-cart"
-            :disabled="product.stock === 0 || getItemQuantityInCart(product.id) >= product.stock"
-            @click="addToCart(product)"
-          >
-            <span v-if="product.stock === 0">Stok Habis</span>
-            <span v-else-if="getItemQuantityInCart(product.id) >= product.stock">Stok Maksimal</span>
-            <span v-else>
-              + Tambah <span v-if="getItemQuantityInCart(product.id) > 0">({{ getItemQuantityInCart(product.id) }})</span>
-            </span>
-          </button>
-        </div>
-      </div>
-    </section>
+            <ProductImage :name="product.name" :image-url="product.image_url" />
 
-    <!-- Kolom Kanan: Keranjang Belanja & Checkout -->
-    <aside class="cart-section">
-      <div class="cart-card">
-        <div class="cart-header">
-          <div class="cart-title-row">
-            <h2 class="cart-title">🛒 Keranjang Belanja</h2>
-            <span v-if="totalItemsCount > 0" class="cart-count-badge">
-              {{ totalItemsCount }} item
-            </span>
-          </div>
-          <button
-            v-if="cartItems.length > 0"
-            class="btn-clear-cart"
-            :disabled="isCheckingOut"
-            title="Kosongkan Keranjang"
-            @click="clearCart"
-          >
-            Kosongkan
-          </button>
-        </div>
-
-        <!-- Banner Error Checkout -->
-        <div v-if="checkoutError" class="checkout-alert-error">
-          <div class="alert-icon">⚠️</div>
-          <div class="alert-body">
-            <div class="alert-title">Checkout Gagal!</div>
-            <div class="alert-message">{{ checkoutError }}</div>
-            <div class="alert-sub">Stok barang di katalog telah dimuat ulang otomatis.</div>
-          </div>
-          <button class="btn-alert-close" title="Tutup" @click="dismissError">✕</button>
-        </div>
-
-        <!-- Keranjang Kosong -->
-        <div v-if="cartItems.length === 0" class="cart-empty">
-          <div class="empty-icon">🛍️</div>
-          <p class="empty-text">Keranjang masih kosong</p>
-          <p class="empty-hint">Klik tombol "+ Tambah" pada katalog barang di sebelah kiri</p>
-        </div>
-
-        <!-- Daftar Item di Keranjang -->
-        <div v-else class="cart-content">
-          <div class="cart-items-list">
-            <div
-              v-for="item in cartItems"
-              :key="item.product_id"
-              class="cart-item"
-            >
-              <div class="cart-item-header">
-                <span class="cart-item-name">{{ item.name }}</span>
-                <button
-                  class="btn-remove-item"
-                  :disabled="isCheckingOut"
-                  title="Hapus barang"
-                  @click="removeFromCart(item.product_id)"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <div class="cart-item-details">
-                <span class="cart-item-unit-price">{{ formatRupiah(item.price) }} / pcs</span>
-                <span class="cart-item-subtotal">{{ formatRupiah(item.price * item.quantity) }}</span>
-              </div>
-
-              <div class="cart-item-controls">
-                <div class="quantity-controller">
-                  <button
-                    class="btn-qty"
-                    :disabled="item.quantity <= 1 || isCheckingOut"
-                    @click="decrementQuantity(item.product_id)"
-                  >
-                    -
-                  </button>
-                  <input
-                    type="number"
-                    min="1"
-                    :max="item.stock"
-                    :disabled="isCheckingOut"
-                    :value="item.quantity"
-                    class="qty-input"
-                    @change="updateQuantity(item.product_id, $event.target.value, item.stock)"
-                  />
-                  <button
-                    class="btn-qty"
-                    :disabled="item.quantity >= item.stock || isCheckingOut"
-                    @click="incrementQuantity(item.product_id, item.stock)"
-                  >
-                    +
-                  </button>
-                </div>
-                <span class="item-stock-limit">maks: {{ item.stock }}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Total Ringkasan & Tombol Checkout -->
-          <div class="cart-summary">
-            <div class="summary-row">
-              <span class="summary-label">Total Kuantitas:</span>
-              <span class="summary-value">{{ totalItemsCount }} pcs</span>
-            </div>
-            <div class="summary-row total-row">
-              <span class="total-label">Total Bayar:</span>
-              <span class="total-amount">{{ formatRupiah(totalPrice) }}</span>
+            <div class="product-info">
+              <h3 class="product-name">{{ product.name }}</h3>
+              <div class="product-price">{{ formatRupiah(product.price) }}</div>
             </div>
 
-            <!-- Tombol Checkout -->
+            <!-- Tombol Tambah ke Keranjang -->
             <button
-              class="btn-checkout"
-              :disabled="cartItems.length === 0 || isCheckingOut"
-              @click="handleCheckout"
+              type="button"
+              class="btn-add-cart"
+              :disabled="product.stock === 0 || getItemQuantityInCart(product.id) >= product.stock"
+              @click="addToCart(product)"
             >
-              <span v-if="isCheckingOut" class="btn-checkout-loading">
-                <span class="spinner-small"></span> Memproses Checkout...
-              </span>
+              <span v-if="product.stock === 0">Stok Habis</span>
+              <span v-else-if="getItemQuantityInCart(product.id) >= product.stock">Stok Maksimal</span>
               <span v-else>
-                💳 Proses Checkout ({{ formatRupiah(totalPrice) }})
+                + Tambah <span v-if="getItemQuantityInCart(product.id) > 0">({{ getItemQuantityInCart(product.id) }})</span>
               </span>
             </button>
-          </div>
+          </article>
         </div>
-      </div>
-    </aside>
+      </section>
 
-    <!-- Modal Struk Transaksi Sukses -->
-    <div v-if="checkoutSuccess" class="modal-backdrop" @click.self="closeReceiptModal">
-      <div class="receipt-card">
-        <div class="receipt-header">
-          <div class="receipt-badge-success">✓ Transaksi Berhasil</div>
-          <h2 class="receipt-title">Struk Penjualan Koperasi</h2>
-          <div class="receipt-meta">
-            <span>No: #{{ checkoutSuccess.id }}</span>
-            <span>{{ formatDate(checkoutSuccess.created_at) }}</span>
-          </div>
-        </div>
-
-        <div class="receipt-divider"></div>
-
-        <div class="receipt-items">
-          <div
-            v-for="item in checkoutSuccess.items"
-            :key="item.id"
-            class="receipt-item-row"
-          >
-            <div class="receipt-item-desc">
-              <span class="item-desc-name">{{ item.product ? item.product.name : `Barang #${item.product_id}` }}</span>
-              <span class="item-desc-calc">
-                {{ item.quantity }} x {{ formatRupiah(item.price_at_purchase) }}
+      <!-- Kolom Kanan: Panel Nota (Sticky) -->
+      <aside class="cart-section">
+        <div class="cart-card">
+          <div class="cart-header">
+            <div class="cart-title-row">
+              <h2 class="cart-title">Nota</h2>
+              <span v-if="totalItemsCount > 0" class="cart-count-badge">
+                {{ totalItemsCount }} item
               </span>
             </div>
-            <span class="receipt-item-subtotal">
-              {{ formatRupiah(item.subtotal) }}
-            </span>
+            <button
+              v-if="cartItems.length > 0"
+              type="button"
+              class="btn-clear-cart"
+              :disabled="isCheckingOut"
+              title="Kosongkan Nota"
+              aria-label="Kosongkan Nota"
+              @click="clearCart"
+            >
+              <svg
+                class="icon-svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                <path d="M10 11v6" />
+                <path d="M14 11v6" />
+                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Banner Error Checkout -->
+          <div v-if="checkoutError" class="checkout-alert-error">
+            <svg
+              class="alert-icon-svg"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <div class="alert-body">
+              <div class="alert-title">Checkout Gagal!</div>
+              <div class="alert-message">{{ checkoutError }}</div>
+              <div class="alert-sub">Stok barang di katalog telah dimuat ulang otomatis.</div>
+            </div>
+            <button type="button" class="btn-alert-close" title="Tutup" aria-label="Tutup" @click="dismissError">
+              <svg
+                class="icon-svg-sm"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Nota Kosong -->
+          <div v-if="cartItems.length === 0" class="cart-empty">
+            <p class="empty-text">Nota Kosong</p>
+          </div>
+
+          <!-- Daftar Item di Nota -->
+          <div v-else class="cart-content">
+            <div class="cart-items-list">
+              <div
+                v-for="item in cartItems"
+                :key="item.product_id"
+                class="cart-item"
+              >
+                <div class="cart-item-header">
+                  <span class="cart-item-name">{{ item.name }}</span>
+                  <button
+                    type="button"
+                    class="btn-remove-item"
+                    :disabled="isCheckingOut"
+                    title="Hapus barang"
+                    aria-label="Hapus barang"
+                    @click="removeFromCart(item.product_id)"
+                  >
+                    <svg
+                      class="icon-svg-sm"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      aria-hidden="true"
+                    >
+                      <line x1="18" y1="6" x2="6" y2="18" />
+                      <line x1="6" y1="6" x2="18" y2="18" />
+                    </svg>
+                  </button>
+                </div>
+
+                <div class="cart-item-details">
+                  <span class="cart-item-unit-price">{{ formatRupiah(item.price) }} / pcs</span>
+                  <span class="cart-item-subtotal">{{ formatRupiah(item.price * item.quantity) }}</span>
+                </div>
+
+                <div class="cart-item-controls">
+                  <div class="quantity-controller">
+                    <button
+                      type="button"
+                      class="btn-qty"
+                      :disabled="item.quantity <= 1 || isCheckingOut"
+                      @click="decrementQuantity(item.product_id)"
+                    >
+                      -
+                    </button>
+                    <input
+                      type="number"
+                      min="1"
+                      :max="item.stock"
+                      :disabled="isCheckingOut"
+                      :value="item.quantity"
+                      class="qty-input"
+                      @change="updateQuantity(item.product_id, $event.target.value, item.stock)"
+                    />
+                    <button
+                      type="button"
+                      class="btn-qty"
+                      :disabled="item.quantity >= item.stock || isCheckingOut"
+                      @click="incrementQuantity(item.product_id, item.stock)"
+                    >
+                      +
+                    </button>
+                  </div>
+                  <span class="item-stock-limit">maks: {{ item.stock }}</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Total Ringkasan & Tombol Checkout -->
+            <div class="cart-summary">
+              <div class="summary-row">
+                <span class="summary-label">Total Kuantitas:</span>
+                <span class="summary-value">{{ totalItemsCount }} pcs</span>
+              </div>
+              <div class="summary-row total-row">
+                <span class="total-label">Total Bayar:</span>
+                <span class="total-amount">{{ formatRupiah(totalPrice) }}</span>
+              </div>
+
+              <!-- Tombol Checkout -->
+              <button
+                type="button"
+                class="btn-checkout"
+                :disabled="cartItems.length === 0 || isCheckingOut"
+                @click="handleCheckout"
+              >
+                <span v-if="isCheckingOut" class="btn-checkout-loading">
+                  <span class="spinner-small"></span> Memproses Checkout...
+                </span>
+                <span v-else>
+                  Proses Checkout ({{ formatRupiah(totalPrice) }})
+                </span>
+              </button>
+            </div>
           </div>
         </div>
+      </aside>
 
-        <div class="receipt-divider"></div>
+      <!-- Modal Struk Transaksi Sukses -->
+      <div v-if="checkoutSuccess" class="modal-backdrop" @click.self="closeReceiptModal">
+        <div class="receipt-card">
+          <div class="receipt-header">
+            <div class="receipt-badge-success">
+              <svg
+                class="icon-svg-sm"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              <span>Transaksi Berhasil</span>
+            </div>
+            <h2 class="receipt-title">Struk Penjualan Koperasi</h2>
+            <div class="receipt-meta">
+              <span>No: #{{ checkoutSuccess.id }}</span>
+              <span>{{ formatDate(checkoutSuccess.created_at) }}</span>
+            </div>
+          </div>
 
-        <div class="receipt-total-row">
-          <span class="receipt-total-label">TOTAL AKHIR:</span>
-          <span class="receipt-total-amount">{{ formatRupiah(checkoutSuccess.total) }}</span>
-        </div>
+          <div class="receipt-divider"></div>
 
-        <div class="receipt-footer">
-          <p class="receipt-thanks">Terima kasih atas kunjungan Anda!</p>
-          <button class="btn-receipt-close" @click="closeReceiptModal">
-            Transaksi Baru
-          </button>
+          <div class="receipt-items">
+            <div
+              v-for="item in checkoutSuccess.items"
+              :key="item.id"
+              class="receipt-item-row"
+            >
+              <div class="receipt-item-desc">
+                <span class="item-desc-name">{{ item.product ? item.product.name : `Barang #${item.product_id}` }}</span>
+                <span class="item-desc-calc">
+                  {{ item.quantity }} x {{ formatRupiah(item.price_at_purchase) }}
+                </span>
+              </div>
+              <span class="receipt-item-subtotal">
+                {{ formatRupiah(item.subtotal) }}
+              </span>
+            </div>
+          </div>
+
+          <div class="receipt-divider"></div>
+
+          <div class="receipt-total-row">
+            <span class="receipt-total-label">TOTAL AKHIR:</span>
+            <span class="receipt-total-amount">{{ formatRupiah(checkoutSuccess.total) }}</span>
+          </div>
+
+          <div class="receipt-footer">
+            <p class="receipt-thanks">Terima kasih atas kunjungan Anda!</p>
+            <button type="button" class="btn-receipt-close" @click="closeReceiptModal">
+              Transaksi Baru
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -379,57 +522,101 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.cashier-page {
+  min-height: calc(100vh - 65px);
+  background-color: #ede6dd;
+  color: #1b1416;
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
 .cashier-layout {
   max-width: 1240px;
   margin: 0 auto;
-  padding: 24px 16px;
+  padding: 28px 20px 56px;
+  box-sizing: border-box;
   display: grid;
-  grid-template-columns: 1fr 380px;
-  gap: 24px;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 28px;
   align-items: start;
 }
 
-/* Kolom Kiri: Katalog */
+/* Kolom Kiri: Kategori & Katalog */
 .catalog-section {
   min-width: 0;
 }
 
-.header-row {
+.category-bar {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 20px;
-  flex-wrap: wrap;
-  gap: 12px;
+  align-items: flex-end;
+  gap: 16px;
+  margin-bottom: 18px;
 }
 
-.page-title {
-  font-size: 1.5rem;
+.category-group {
+  min-width: 0;
+  flex: 1;
+}
+
+.section-title {
+  margin: 0 0 12px;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.45rem;
   font-weight: 700;
-  color: #1f2937;
-  margin: 0;
+  color: #6e1f2f;
 }
 
-.page-subtitle {
-  font-size: 0.875rem;
-  color: #6b7280;
-  margin: 4px 0 0;
+.category-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.category-chip {
+  padding: 8px 16px;
+  border: 1px solid #d8cfc4;
+  border-radius: 999px;
+  background-color: #f8f5f0;
+  color: #1b1416;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.category-chip:hover {
+  border-color: #6e1f2f;
+  color: #6e1f2f;
+}
+
+.category-chip.active {
+  background-color: #6e1f2f;
+  border-color: #6e1f2f;
+  color: #f8f5f0;
 }
 
 .btn-refresh {
-  padding: 8px 16px;
-  background-color: #f3f4f6;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  color: #374151;
-  font-size: 0.875rem;
-  font-weight: 500;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background-color: #f8f5f0;
+  border: 1px solid #d8cfc4;
+  border-radius: 999px;
+  color: #1b1416;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.85rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
 }
 
 .btn-refresh:hover:not(:disabled) {
-  background-color: #e5e7eb;
+  border-color: #6e1f2f;
+  color: #6e1f2f;
 }
 
 .btn-refresh:disabled {
@@ -437,41 +624,83 @@ onMounted(() => {
   cursor: not-allowed;
 }
 
+.icon-svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.icon-svg-sm {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.spinning {
+  animation: spin 0.9s linear infinite;
+}
+
+.inline-icon {
+  vertical-align: text-bottom;
+  margin-right: 6px;
+}
+
+/* Search Bar */
 .search-bar {
-  margin-bottom: 20px;
+  position: relative;
+  margin-bottom: 24px;
+}
+
+.search-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: #9a8f89;
+  pointer-events: none;
 }
 
 .search-input {
   width: 100%;
-  padding: 12px 16px;
+  padding: 11px 16px 11px 40px;
+  font-family: 'Playfair Display', Georgia, serif;
   font-size: 0.95rem;
-  border: 1px solid #d1d5db;
-  border-radius: 10px;
+  color: #1b1416;
+  background-color: #f8f5f0;
+  border: 1px solid #d8cfc4;
+  border-radius: 12px;
   box-sizing: border-box;
   outline: none;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.search-input::placeholder {
+  color: #9a8f89;
 }
 
 .search-input:focus {
-  border-color: #3b82f6;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+  border-color: #6e1f2f;
+  box-shadow: 0 0 0 3px rgba(110, 31, 47, 0.12);
 }
 
+/* State Cards */
 .state-card {
   padding: 48px 24px;
   text-align: center;
-  border-radius: 12px;
-  background-color: #f9fafb;
-  border: 1px dashed #d1d5db;
-  color: #6b7280;
+  border-radius: 16px;
+  background-color: #f8f5f0;
+  border: 1px dashed #c9beb3;
+  color: #9a8f89;
 }
 
 .spinner {
   width: 32px;
   height: 32px;
   margin: 0 auto 12px;
-  border: 3px solid #e5e7eb;
-  border-top-color: #3b82f6;
+  border: 3px solid #dfd6cb;
+  border-top-color: #6e1f2f;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -483,233 +712,249 @@ onMounted(() => {
 }
 
 .error-state {
-  background-color: #fef2f2;
-  border-color: #fecaca;
+  background-color: #f5e9ec;
+  border-color: #d8b4bc;
 }
 
 .error-msg {
-  color: #dc2626;
-  font-weight: 500;
-  margin-bottom: 12px;
+  color: #6e1f2f;
+  font-weight: 600;
+  margin: 0 0 12px;
 }
 
 .btn-retry {
   padding: 8px 18px;
-  background-color: #dc2626;
-  color: white;
+  background-color: #6e1f2f;
+  color: #f8f5f0;
   border: none;
-  border-radius: 6px;
-  font-weight: 500;
+  border-radius: 999px;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 600;
   cursor: pointer;
 }
 
+/* Grid Barang */
 .product-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 24px 18px;
+  padding-top: 8px;
+  padding-left: 6px;
 }
 
 .product-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  padding: 16px;
+  position: relative;
+  background-color: #f8f5f0;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-  transition: transform 0.15s, box-shadow 0.15s;
+  gap: 10px;
+  box-shadow: 0 2px 8px rgba(27, 20, 22, 0.05);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .product-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 10px 20px rgba(110, 31, 47, 0.1);
+}
+
+.product-card.in-cart {
+  border-color: #6e1f2f;
 }
 
 .product-card.out-of-stock {
-  opacity: 0.65;
-  background-color: #f9fafb;
+  opacity: 0.72;
 }
 
-.product-image {
+/* Bulatan stok marun / abu-abu di pojok kiri atas menimpa tepi */
+.stock-bubble {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  z-index: 2;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background-color: #6e1f2f;
+  color: #f8f5f0;
+  border: 2px solid #ede6dd;
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 6px rgba(27, 20, 22, 0.16);
+}
+
+.stock-bubble.empty {
+  background-color: #9a8f89;
+  color: #f8f5f0;
+}
+
+.product-card :deep(.product-image) {
   width: 100%;
-  aspect-ratio: 4 / 3;
-  margin-bottom: 12px;
-  border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  background-color: #f3f4f6;
+  aspect-ratio: 1 / 1;
+  border-radius: 12px;
+  background-color: #ede6dd;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
 }
 
-.product-image :deep(.product-image-file) {
+.product-card :deep(.product-image-file) {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  padding: 12px;
+  box-sizing: border-box;
+  object-fit: contain;
   display: block;
 }
 
-.product-image :deep(.product-image-placeholder) {
-  width: 64px;
-  height: 64px;
+.product-card :deep(.product-image-placeholder) {
+  width: 58px;
+  height: 58px;
   border-radius: 50%;
-  background-color: #e5e7eb;
-  color: #4b5563;
-  font-size: 1.5rem;
+  background-color: #f8f5f0;
+  color: #6e1f2f;
+  font-size: 1.4rem;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
+.product-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .product-name {
+  margin: 0;
+  font-family: 'Playfair Display', Georgia, serif;
   font-size: 1rem;
   font-weight: 600;
-  color: #111827;
-  margin: 0 0 6px;
-  line-height: 1.35;
+  color: #1b1416;
+  line-height: 1.3;
 }
 
 .product-price {
-  font-size: 1.1rem;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.05rem;
   font-weight: 700;
-  color: #059669;
-  margin-bottom: 12px;
-}
-
-.product-stock-section {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding-top: 10px;
-  border-top: 1px solid #f3f4f6;
-  margin-bottom: 12px;
-}
-
-.stock-label {
-  font-size: 0.825rem;
-  color: #6b7280;
-}
-
-.stock-badge {
-  padding: 3px 8px;
-  border-radius: 9999px;
-  font-size: 0.775rem;
-  font-weight: 600;
-}
-
-.badge-success {
-  background-color: #d1fae5;
-  color: #065f46;
-}
-
-.badge-warning {
-  background-color: #fef3c7;
-  color: #92400e;
-}
-
-.badge-danger {
-  background-color: #fee2e2;
-  color: #991b1b;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: #1b1416;
 }
 
 .btn-add-cart {
   width: 100%;
-  padding: 10px;
-  background-color: #2563eb;
-  color: #ffffff;
+  padding: 10px 12px;
+  background-color: #6e1f2f;
+  color: #f8f5f0;
   border: none;
-  border-radius: 8px;
-  font-weight: 600;
+  border-radius: 10px;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 700;
   font-size: 0.875rem;
+  font-variant-numeric: lining-nums tabular-nums;
   cursor: pointer;
-  transition: background-color 0.15s;
+  transition: background-color 0.15s ease;
 }
 
 .btn-add-cart:hover:not(:disabled) {
-  background-color: #1d4ed8;
+  background-color: #561624;
 }
 
 .btn-add-cart:disabled {
-  background-color: #9ca3af;
+  background-color: #9a8f89;
+  color: #f8f5f0;
   cursor: not-allowed;
 }
 
-/* Kolom Kanan: Keranjang */
+/* Kolom Kanan: Nota Sticky */
 .cart-section {
   position: sticky;
-  top: 80px;
+  top: 84px;
 }
 
 .cart-card {
-  background-color: #ffffff;
-  border: 1px solid #e5e7eb;
-  border-radius: 14px;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+  background-color: #f8f5f0;
+  border: 1px solid #dfd6cb;
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(27, 20, 22, 0.06);
   display: flex;
   flex-direction: column;
   overflow: hidden;
 }
 
 .cart-header {
-  padding: 16px;
-  border-bottom: 1px solid #f3f4f6;
+  padding: 16px 18px;
+  border-bottom: 1px solid #e5ddd3;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background-color: #fafafa;
+  background-color: #f8f5f0;
 }
 
 .cart-title-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .cart-title {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: #1f2937;
   margin: 0;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #6e1f2f;
 }
 
 .cart-count-badge {
-  background-color: #eff6ff;
-  color: #2563eb;
-  font-size: 0.75rem;
+  background-color: #ede6dd;
+  color: #6e1f2f;
+  font-size: 0.78rem;
   font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 9999px;
-  border: 1px solid #bfdbfe;
+  font-variant-numeric: lining-nums tabular-nums;
+  padding: 3px 10px;
+  border-radius: 999px;
 }
 
 .btn-clear-cart {
-  background: none;
-  border: none;
-  color: #ef4444;
-  font-size: 0.8rem;
-  font-weight: 600;
+  background: transparent;
+  border: 1px solid transparent;
+  color: #9a8f89;
   cursor: pointer;
-  padding: 4px 8px;
-  border-radius: 4px;
+  padding: 6px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .btn-clear-cart:hover:not(:disabled) {
-  background-color: #fee2e2;
+  color: #6e1f2f;
+  background-color: #ede6dd;
 }
 
 .btn-clear-cart:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
 /* Alert Error Checkout */
 .checkout-alert-error {
-  background-color: #fef2f2;
-  border-bottom: 1px solid #fecaca;
-  padding: 12px 14px;
+  background-color: #f5e9ec;
+  border-bottom: 1px solid #d8b4bc;
+  padding: 12px 16px;
   display: flex;
   align-items: flex-start;
   gap: 10px;
@@ -727,9 +972,12 @@ onMounted(() => {
   }
 }
 
-.alert-icon {
-  font-size: 1.25rem;
-  line-height: 1;
+.alert-icon-svg {
+  width: 18px;
+  height: 18px;
+  color: #6e1f2f;
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .alert-body {
@@ -738,19 +986,19 @@ onMounted(() => {
 
 .alert-title {
   font-weight: 700;
-  color: #991b1b;
+  color: #6e1f2f;
   font-size: 0.875rem;
   margin-bottom: 2px;
 }
 
 .alert-message {
-  color: #b91c1c;
+  color: #1b1416;
   font-size: 0.85rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .alert-sub {
-  color: #6b7280;
+  color: #9a8f89;
   font-size: 0.75rem;
   margin-top: 4px;
 }
@@ -758,31 +1006,27 @@ onMounted(() => {
 .btn-alert-close {
   background: none;
   border: none;
-  color: #991b1b;
-  font-size: 0.9rem;
+  color: #6e1f2f;
   cursor: pointer;
-  padding: 0 4px;
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
 }
 
+/* Nota Kosong */
 .cart-empty {
-  padding: 40px 20px;
+  padding: 64px 20px;
   text-align: center;
-}
-
-.empty-icon {
-  font-size: 2.5rem;
-  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .empty-text {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1rem;
   font-weight: 600;
-  color: #374151;
-  margin: 0 0 4px;
-}
-
-.empty-hint {
-  font-size: 0.825rem;
-  color: #9ca3af;
+  color: #9a8f89;
   margin: 0;
 }
 
@@ -792,18 +1036,18 @@ onMounted(() => {
 }
 
 .cart-items-list {
-  max-height: 340px;
+  max-height: 360px;
   overflow-y: auto;
-  padding: 12px 16px;
+  padding: 14px 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .cart-item {
-  background-color: #f9fafb;
-  border: 1px solid #f3f4f6;
-  border-radius: 8px;
+  background-color: #ede6dd;
+  border: 1px solid #dfd6cb;
+  border-radius: 10px;
   padding: 10px 12px;
   display: flex;
   flex-direction: column;
@@ -818,23 +1062,24 @@ onMounted(() => {
 }
 
 .cart-item-name {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: #1f2937;
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #1b1416;
 }
 
 .btn-remove-item {
   background: none;
   border: none;
-  color: #9ca3af;
+  color: #9a8f89;
   cursor: pointer;
-  font-size: 0.9rem;
-  padding: 0 4px;
-  line-height: 1;
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+  transition: color 0.15s ease;
 }
 
 .btn-remove-item:hover:not(:disabled) {
-  color: #ef4444;
+  color: #6e1f2f;
 }
 
 .btn-remove-item:disabled {
@@ -845,50 +1090,52 @@ onMounted(() => {
 .cart-item-details {
   display: flex;
   justify-content: space-between;
-  font-size: 0.825rem;
+  font-size: 0.84rem;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .cart-item-unit-price {
-  color: #6b7280;
+  color: #9a8f89;
 }
 
 .cart-item-subtotal {
   font-weight: 700;
-  color: #1f2937;
+  color: #1b1416;
 }
 
 .cart-item-controls {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .quantity-controller {
   display: flex;
   align-items: center;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
+  border: 1px solid #d0c6ba;
+  border-radius: 8px;
   overflow: hidden;
-  background-color: #ffffff;
+  background-color: #f8f5f0;
 }
 
 .btn-qty {
   width: 28px;
   height: 28px;
   border: none;
-  background-color: #f3f4f6;
-  color: #374151;
+  background-color: #ede6dd;
+  color: #1b1416;
+  font-family: 'Playfair Display', Georgia, serif;
   font-weight: 700;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background-color 0.15s;
+  transition: background-color 0.15s ease;
 }
 
 .btn-qty:hover:not(:disabled) {
-  background-color: #e5e7eb;
+  background-color: #dfd6cb;
 }
 
 .btn-qty:disabled {
@@ -897,18 +1144,22 @@ onMounted(() => {
 }
 
 .qty-input {
-  width: 38px;
+  width: 40px;
   height: 28px;
   border: none;
+  background-color: #f8f5f0;
+  color: #1b1416;
   text-align: center;
+  font-family: 'Playfair Display', Georgia, serif;
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
   outline: none;
   -moz-appearance: textfield;
 }
 
 .qty-input:disabled {
-  background-color: #f3f4f6;
+  background-color: #ede6dd;
 }
 
 .qty-input::-webkit-outer-spin-button,
@@ -918,75 +1169,77 @@ onMounted(() => {
 }
 
 .item-stock-limit {
-  font-size: 0.75rem;
-  color: #9ca3af;
+  font-size: 0.76rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: #9a8f89;
 }
 
 .cart-summary {
-  padding: 16px;
-  background-color: #f8fafc;
-  border-top: 1px solid #e2e8f0;
+  padding: 16px 18px;
+  background-color: #f8f5f0;
+  border-top: 1px solid #e5ddd3;
 }
 
 .summary-row {
   display: flex;
   justify-content: space-between;
-  font-size: 0.875rem;
+  font-size: 0.88rem;
+  font-variant-numeric: lining-nums tabular-nums;
   margin-bottom: 8px;
-  color: #4b5563;
+  color: #9a8f89;
 }
 
 .summary-value {
-  font-weight: 600;
-  color: #1f2937;
+  font-weight: 700;
+  color: #1b1416;
 }
 
 .total-row {
   margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px dashed #cbd5e1;
-  font-size: 1.1rem;
-  margin-bottom: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed #c9beb3;
+  font-size: 1.05rem;
+  margin-bottom: 16px;
 }
 
 .total-label {
   font-weight: 700;
-  color: #0f172a;
+  color: #1b1416;
 }
 
 .total-amount {
-  font-weight: 800;
-  color: #059669;
+  font-weight: 700;
+  color: #6e1f2f;
   font-size: 1.25rem;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .btn-checkout {
   width: 100%;
-  padding: 12px;
-  background-color: #059669;
-  color: #ffffff;
+  padding: 12px 16px;
+  background-color: #6e1f2f;
+  color: #f8f5f0;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
+  font-family: 'Playfair Display', Georgia, serif;
   font-size: 0.95rem;
   font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s ease;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 4px rgba(5, 150, 105, 0.2);
 }
 
 .btn-checkout:hover:not(:disabled) {
-  background-color: #047857;
-  box-shadow: 0 4px 6px rgba(5, 150, 105, 0.3);
+  background-color: #561624;
 }
 
 .btn-checkout:disabled {
-  background-color: #9ca3af;
-  box-shadow: none;
+  background-color: #9a8f89;
   cursor: not-allowed;
-  opacity: 0.7;
+  opacity: 0.75;
 }
 
 .btn-checkout-loading {
@@ -998,7 +1251,7 @@ onMounted(() => {
 .spinner-small {
   width: 16px;
   height: 16px;
-  border: 2px solid #ffffff;
+  border: 2px solid #f8f5f0;
   border-top-color: transparent;
   border-radius: 50%;
   animation: spin 0.6s linear infinite;
@@ -1008,7 +1261,7 @@ onMounted(() => {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background-color: rgba(15, 23, 42, 0.6);
+  background-color: rgba(27, 20, 22, 0.55);
   backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
@@ -1024,17 +1277,19 @@ onMounted(() => {
 }
 
 .receipt-card {
-  background-color: #ffffff;
+  background-color: #f8f5f0;
+  color: #1b1416;
   width: 100%;
   max-width: 420px;
+  border: 1px solid #dfd6cb;
   border-radius: 16px;
   padding: 24px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 20px 30px rgba(27, 20, 22, 0.2);
   animation: scaleUp 0.2s ease-out;
 }
 
 @keyframes scaleUp {
-  from { transform: scale(0.95); opacity: 0; }
+  from { transform: scale(0.96); opacity: 0; }
   to { transform: scale(1); opacity: 1; }
 }
 
@@ -1043,20 +1298,23 @@ onMounted(() => {
 }
 
 .receipt-badge-success {
-  display: inline-block;
-  background-color: #d1fae5;
-  color: #065f46;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: #ede6dd;
+  color: #6e1f2f;
   font-size: 0.825rem;
   font-weight: 700;
-  padding: 4px 12px;
-  border-radius: 9999px;
-  margin-bottom: 8px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  margin-bottom: 10px;
 }
 
 .receipt-title {
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: #111827;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #6e1f2f;
   margin: 0 0 6px;
 }
 
@@ -1065,11 +1323,12 @@ onMounted(() => {
   justify-content: center;
   gap: 12px;
   font-size: 0.8rem;
-  color: #6b7280;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: #9a8f89;
 }
 
 .receipt-divider {
-  border-top: 1px dashed #d1d5db;
+  border-top: 1px dashed #c9beb3;
   margin: 16px 0;
 }
 
@@ -1085,7 +1344,8 @@ onMounted(() => {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  font-size: 0.875rem;
+  font-size: 0.88rem;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .receipt-item-desc {
@@ -1096,34 +1356,35 @@ onMounted(() => {
 
 .item-desc-name {
   font-weight: 600;
-  color: #1f2937;
+  color: #1b1416;
 }
 
 .item-desc-calc {
-  font-size: 0.775rem;
-  color: #6b7280;
+  font-size: 0.78rem;
+  color: #9a8f89;
 }
 
 .receipt-item-subtotal {
   font-weight: 700;
-  color: #111827;
+  color: #1b1416;
 }
 
 .receipt-total-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 1.15rem;
+  font-size: 1.1rem;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .receipt-total-label {
-  font-weight: 800;
-  color: #0f172a;
+  font-weight: 700;
+  color: #1b1416;
 }
 
 .receipt-total-amount {
-  font-weight: 900;
-  color: #059669;
+  font-weight: 700;
+  color: #6e1f2f;
   font-size: 1.35rem;
 }
 
@@ -1134,7 +1395,7 @@ onMounted(() => {
 
 .receipt-thanks {
   font-size: 0.85rem;
-  color: #6b7280;
+  color: #9a8f89;
   margin: 0 0 16px;
   font-style: italic;
 }
@@ -1142,28 +1403,95 @@ onMounted(() => {
 .btn-receipt-close {
   width: 100%;
   padding: 12px;
-  background-color: #2563eb;
-  color: #ffffff;
+  background-color: #6e1f2f;
+  color: #f8f5f0;
   border: none;
-  border-radius: 8px;
+  border-radius: 10px;
+  font-family: 'Playfair Display', Georgia, serif;
   font-weight: 700;
   font-size: 0.95rem;
   cursor: pointer;
-  transition: background-color 0.15s;
+  transition: background-color 0.15s ease;
 }
 
 .btn-receipt-close:hover {
-  background-color: #1d4ed8;
+  background-color: #561624;
 }
 
-/* Responsif untuk layar kecil */
+/* Responsif Tablet & HP */
 @media (max-width: 900px) {
   .cashier-layout {
     grid-template-columns: 1fr;
+    gap: 24px;
   }
 
   .cart-section {
     position: static;
+  }
+}
+
+@media (max-width: 760px) {
+  .cashier-layout {
+    padding: 20px 16px 40px;
+  }
+
+  .category-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .btn-refresh {
+    align-self: flex-end;
+  }
+
+  .category-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 4px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .category-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .category-chip {
+    flex: 0 0 auto;
+  }
+
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .category-chip,
+  .btn-refresh,
+  .search-input,
+  .product-card,
+  .btn-add-cart,
+  .btn-clear-cart,
+  .btn-remove-item,
+  .btn-qty,
+  .btn-checkout,
+  .btn-receipt-close {
+    transition: none;
+  }
+
+  .product-card:hover {
+    transform: none;
+  }
+
+  .spinning,
+  .spinner,
+  .spinner-small,
+  .checkout-alert-error,
+  .modal-backdrop,
+  .receipt-card {
+    animation: none;
   }
 }
 </style>

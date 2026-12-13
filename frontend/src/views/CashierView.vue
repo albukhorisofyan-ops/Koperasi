@@ -1156,6 +1156,7 @@ onMounted(() => {
   font-variant-numeric: lining-nums tabular-nums;
   outline: none;
   -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 .qty-input:disabled {

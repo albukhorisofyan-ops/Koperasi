@@ -1491,7 +1491,7 @@ onMounted(() => {
   .checkout-alert-error,
   .modal-backdrop,
   .receipt-card {
-    animation: none;
+  animation: none;
   }
 }
 </style>

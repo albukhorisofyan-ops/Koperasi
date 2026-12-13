@@ -982,7 +982,7 @@ onMounted(() => {
 .page-title {
   font-size: 1.65rem;
   font-weight: 700;
-  color: #6e1f2f;
+  color: #1e45fb;
   margin: 0;
 }
 
@@ -1009,8 +1009,8 @@ onMounted(() => {
 }
 
 .btn-refresh:hover:not(:disabled) {
-  border-color: #6e1f2f;
-  color: #6e1f2f;
+  border-color: #1e45fb;
+  color: #1e45fb;
 }
 
 .btn-refresh:disabled {
@@ -1056,13 +1056,13 @@ onMounted(() => {
 .alert-success {
   background-color: #f8f5f0;
   color: #1b1416;
-  border: 1px solid #6e1f2f;
+  border: 1px solid #1e45fb;
 }
 
 .alert-danger {
-  background-color: #f5e9ec;
-  color: #6e1f2f;
-  border: 1px solid #d8b4bc;
+  background-color: #fdecee;
+  color: #b42318;
+  border: 1px solid #f2b8be;
 }
 
 .btn-close-alert {
@@ -1091,7 +1091,7 @@ onMounted(() => {
 .card-title {
   font-size: 1.2rem;
   font-weight: 700;
-  color: #6e1f2f;
+  color: #1e45fb;
   margin: 0 0 4px;
 }
 
@@ -1139,8 +1139,8 @@ onMounted(() => {
 }
 
 .form-input:focus {
-  border-color: #6e1f2f;
-  box-shadow: 0 0 0 3px rgba(110, 31, 47, 0.12);
+  border-color: #1e45fb;
+  box-shadow: 0 0 0 3px rgba(30, 69, 251, 0.12);
 }
 
 .form-hint {
@@ -1155,7 +1155,7 @@ onMounted(() => {
 
 .file-input {
   padding: 8px;
-  background-color: #ede6dd;
+  background-color: #f1facb;
   cursor: pointer;
 }
 
@@ -1165,7 +1165,7 @@ onMounted(() => {
   height: 120px;
   border: 1px solid #dfd6cb;
   border-radius: 12px;
-  background-color: #ede6dd;
+  background-color: #f1facb;
   overflow: hidden;
 }
 
@@ -1178,8 +1178,8 @@ onMounted(() => {
 
 .btn-submit-product {
   padding: 10px 20px;
-  background-color: #6e1f2f;
-  color: #f8f5f0;
+  background-color: #1e45fb;
+  color: #cdf22b;
   border: none;
   border-radius: 10px;
   font-family: 'Playfair Display', Georgia, serif;
@@ -1191,11 +1191,12 @@ onMounted(() => {
 }
 
 .btn-submit-product:hover:not(:disabled) {
-  background-color: #561624;
+  background-color: #1736c9;
 }
 
 .btn-submit-product:disabled {
   background-color: #9a8f89;
+  color: #f8f5f0;
   cursor: not-allowed;
 }
 
@@ -1227,7 +1228,7 @@ onMounted(() => {
 }
 
 .search-input-small:focus {
-  border-color: #6e1f2f;
+  border-color: #1e45fb;
 }
 
 .table-responsive {
@@ -1242,7 +1243,7 @@ onMounted(() => {
 }
 
 .product-table th {
-  background-color: #ede6dd;
+  background-color: #f1facb;
   padding: 12px 20px;
   font-size: 0.8rem;
   font-weight: 700;
@@ -1275,38 +1276,38 @@ onMounted(() => {
   border-radius: 999px;
   cursor: pointer;
   border: 1px solid #d0c6ba;
-  background-color: #ede6dd;
+  background-color: #f1facb;
   color: #1b1416;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .btn-image:hover,
 .btn-edit:hover {
-  border-color: #6e1f2f;
-  color: #6e1f2f;
+  border-color: #1e45fb;
+  color: #1e45fb;
 }
 
 .btn-restock {
-  background-color: #6e1f2f;
-  border-color: #6e1f2f;
-  color: #f8f5f0;
+  background-color: #1e45fb;
+  border-color: #1e45fb;
+  color: #cdf22b;
 }
 
 .btn-restock:hover {
-  background-color: #561624;
-  border-color: #561624;
+  background-color: #1736c9;
+  border-color: #1736c9;
 }
 
 .btn-deactivate {
-  background-color: #f5e9ec;
-  border-color: #d8b4bc;
-  color: #6e1f2f;
+  background-color: #f1facb;
+  border-color: #1e45fb;
+  color: #1e45fb;
 }
 
 .btn-deactivate:hover {
-  background-color: #6e1f2f;
-  border-color: #6e1f2f;
-  color: #f8f5f0;
+  background-color: #1e45fb;
+  border-color: #1e45fb;
+  color: #cdf22b;
 }
 
 .stock-badge {
@@ -1318,14 +1319,14 @@ onMounted(() => {
 }
 
 .badge-success {
-  background-color: #6e1f2f;
+  background-color: #1e45fb;
   color: #f8f5f0;
 }
 
 .badge-warning {
-  background-color: #ede6dd;
-  color: #6e1f2f;
-  border: 1px solid #d8b4bc;
+  background-color: #f1facb;
+  color: #1e45fb;
+  border: 1px solid #dfd6cb;
 }
 
 .badge-danger {
@@ -1340,12 +1341,12 @@ onMounted(() => {
 }
 
 .error-state {
-  background-color: #f5e9ec;
-  color: #6e1f2f;
+  background-color: #fdecee;
+  color: #b42318;
 }
 
 .error-msg {
-  color: #6e1f2f;
+  color: #b42318;
   font-weight: 600;
 }
 
@@ -1354,7 +1355,7 @@ onMounted(() => {
   height: 32px;
   margin: 0 auto 12px;
   border: 3px solid #dfd6cb;
-  border-top-color: #6e1f2f;
+  border-top-color: #1e45fb;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -1365,8 +1366,8 @@ onMounted(() => {
 
 .btn-retry {
   padding: 8px 18px;
-  background-color: #6e1f2f;
-  color: #f8f5f0;
+  background-color: #1e45fb;
+  color: #cdf22b;
   border: none;
   border-radius: 999px;
   font-family: 'Playfair Display', Georgia, serif;
@@ -1408,7 +1409,7 @@ onMounted(() => {
 .modal-title {
   font-size: 1.2rem;
   font-weight: 700;
-  color: #6e1f2f;
+  color: #1e45fb;
   margin: 0;
 }
 
@@ -1423,7 +1424,7 @@ onMounted(() => {
 }
 
 .btn-close-modal:hover {
-  color: #6e1f2f;
+  color: #1e45fb;
 }
 
 .modal-body {
@@ -1435,7 +1436,7 @@ onMounted(() => {
 
 .restock-product-info,
 .image-product-info {
-  background-color: #ede6dd;
+  background-color: #f1facb;
   border: 1px solid #dfd6cb;
   padding: 12px 14px;
   border-radius: 10px;
@@ -1467,7 +1468,7 @@ onMounted(() => {
 }
 
 .restock-preview {
-  background-color: #ede6dd;
+  background-color: #f1facb;
   border: 1px dashed #c9beb3;
   padding: 10px 14px;
   border-radius: 10px;
@@ -1483,7 +1484,7 @@ onMounted(() => {
 
 .btn-secondary {
   padding: 10px 18px;
-  background-color: #ede6dd;
+  background-color: #f1facb;
   border: 1px solid #d0c6ba;
   color: #1b1416;
   border-radius: 10px;
@@ -1495,8 +1496,8 @@ onMounted(() => {
 .btn-primary,
 .btn-danger-action {
   padding: 10px 20px;
-  background-color: #6e1f2f;
-  color: #f8f5f0;
+  background-color: #1e45fb;
+  color: #cdf22b;
   border: none;
   border-radius: 10px;
   font-family: 'Playfair Display', Georgia, serif;
@@ -1507,12 +1508,13 @@ onMounted(() => {
 
 .btn-primary:hover:not(:disabled),
 .btn-danger-action:hover:not(:disabled) {
-  background-color: #561624;
+  background-color: #1736c9;
 }
 
 .btn-primary:disabled,
 .btn-danger-action:disabled {
   background-color: #9a8f89;
+  color: #f8f5f0;
   cursor: not-allowed;
 }
 
@@ -1524,7 +1526,7 @@ onMounted(() => {
 }
 
 .deactivate-info-box {
-  background-color: #ede6dd;
+  background-color: #f1facb;
   border: 1px solid #dfd6cb;
   border-radius: 10px;
   padding: 12px;
@@ -1538,7 +1540,7 @@ onMounted(() => {
 .text-muted { color: #9a8f89; }
 .text-dark { color: #1b1416; }
 .text-price { color: #1b1416; }
-.text-maroon { color: #6e1f2f; }
+.text-maroon { color: #1e45fb; }
 .text-center { text-align: center; }
 
 @media (max-width: 800px) {

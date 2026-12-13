@@ -311,7 +311,7 @@ onMounted(() => {
 .page-title {
   font-size: 1.65rem;
   font-weight: 700;
-  color: #6e1f2f;
+  color: #1e45fb;
   margin: 0;
 }
 
@@ -338,8 +338,8 @@ onMounted(() => {
 }
 
 .btn-refresh:hover:not(:disabled) {
-  border-color: #6e1f2f;
-  color: #6e1f2f;
+  border-color: #1e45fb;
+  color: #1e45fb;
 }
 
 .btn-refresh:disabled {
@@ -395,7 +395,7 @@ onMounted(() => {
   height: 32px;
   margin: 0 auto 12px;
   border: 3px solid #dfd6cb;
-  border-top-color: #6e1f2f;
+  border-top-color: #1e45fb;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -405,20 +405,20 @@ onMounted(() => {
 }
 
 .error-state {
-  background-color: #f5e9ec;
-  border-color: #d8b4bc;
+  background-color: #fdecee;
+  border-color: #f2b8be;
 }
 
 .error-msg {
-  color: #6e1f2f;
+  color: #b42318;
   font-weight: 600;
   margin: 0 0 12px;
 }
 
 .btn-retry {
   padding: 8px 18px;
-  background-color: #6e1f2f;
-  color: #f8f5f0;
+  background-color: #1e45fb;
+  color: #cdf22b;
   border: none;
   border-radius: 999px;
   font-family: 'Playfair Display', Georgia, serif;
@@ -443,7 +443,7 @@ onMounted(() => {
 }
 
 .history-table th {
-  background-color: #ede6dd;
+  background-color: #f1facb;
   padding: 14px 18px;
   font-size: 0.8rem;
   font-weight: 700;
@@ -465,12 +465,12 @@ onMounted(() => {
 }
 
 .history-row:hover {
-  background-color: #ede6dd;
+  background-color: #f1facb;
 }
 
 .font-bold { font-weight: 700; }
 .font-semibold { font-weight: 600; }
-.text-primary { color: #6e1f2f; }
+.text-primary { color: #1e45fb; }
 .text-accent { color: #1b1416; }
 .text-muted { color: #9a8f89; }
 .text-right { text-align: right; }
@@ -478,7 +478,7 @@ onMounted(() => {
 
 .badge-item-count {
   display: inline-block;
-  background-color: #ede6dd;
+  background-color: #f1facb;
   color: #1b1416;
   font-size: 0.8rem;
   font-weight: 600;
@@ -491,9 +491,9 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   padding: 6px 14px;
-  background-color: #ede6dd;
+  background-color: #f1facb;
   border: 1px solid #d0c6ba;
-  color: #6e1f2f;
+  color: #1e45fb;
   border-radius: 999px;
   font-family: 'Playfair Display', Georgia, serif;
   font-size: 0.825rem;
@@ -503,9 +503,9 @@ onMounted(() => {
 }
 
 .btn-detail:hover {
-  background-color: #6e1f2f;
-  border-color: #6e1f2f;
-  color: #f8f5f0;
+  background-color: #1e45fb;
+  border-color: #1e45fb;
+  color: #cdf22b;
 }
 
 /* Modal Backdrop */
@@ -552,8 +552,8 @@ onMounted(() => {
 
 .detail-badge {
   display: inline-block;
-  background-color: #ede6dd;
-  color: #6e1f2f;
+  background-color: #f1facb;
+  color: #1e45fb;
   font-size: 0.775rem;
   font-weight: 700;
   padding: 3px 10px;
@@ -564,7 +564,7 @@ onMounted(() => {
 .detail-title {
   font-size: 1.35rem;
   font-weight: 700;
-  color: #6e1f2f;
+  color: #1e45fb;
   margin: 0;
 }
 
@@ -585,7 +585,7 @@ onMounted(() => {
 }
 
 .btn-close-modal:hover {
-  color: #6e1f2f;
+  color: #1e45fb;
 }
 
 .divider {
@@ -601,15 +601,15 @@ onMounted(() => {
 }
 
 .detail-error p {
-  color: #6e1f2f;
+  color: #b42318;
   font-weight: 600;
 }
 
 .btn-retry-detail {
   margin-top: 8px;
   padding: 6px 14px;
-  background-color: #6e1f2f;
-  color: #f8f5f0;
+  background-color: #1e45fb;
+  color: #cdf22b;
   border: none;
   border-radius: 999px;
   font-family: 'Playfair Display', Georgia, serif;
@@ -638,7 +638,7 @@ onMounted(() => {
 
 .items-table td {
   padding: 10px 12px;
-  border-bottom: 1px solid #ede6dd;
+  border-bottom: 1px solid #f1facb;
 }
 
 .detail-total-row {
@@ -656,7 +656,7 @@ onMounted(() => {
 
 .total-amount {
   font-weight: 700;
-  color: #6e1f2f;
+  color: #1e45fb;
   font-size: 1.35rem;
 }
 
@@ -667,8 +667,8 @@ onMounted(() => {
 
 .btn-modal-close {
   padding: 10px 24px;
-  background-color: #6e1f2f;
-  color: #f8f5f0;
+  background-color: #1e45fb;
+  color: #cdf22b;
   border: none;
   border-radius: 10px;
   font-family: 'Playfair Display', Georgia, serif;
@@ -678,7 +678,7 @@ onMounted(() => {
 }
 
 .btn-modal-close:hover {
-  background-color: #561624;
+  background-color: #1736c9;
 }
 
 @media (max-width: 640px) {

@@ -5,6 +5,7 @@ import '@fontsource/playfair-display/400.css'
 import '@fontsource/playfair-display/600.css'
 import '@fontsource/playfair-display/700.css'
 import { apiClient } from '@/api/client'
+import CatalogBackdrop from '@/components/CatalogBackdrop.vue'
 import { CATEGORIES, resolveProductCategory } from '@/data/productCategories'
 import ProductImage from '@/utils/productImage'
 
@@ -266,10 +267,17 @@ function cardStyle(product, index) {
 function formatRupiah(value) {
   return 'Rp ' + Number(value || 0).toLocaleString('id-ID')
 }
+
+const backdropProgress = computed(() => {
+  const total = filtered.value.length
+  if (total <= 1) return 0
+  return Math.min(1, Math.max(0, activeIndex.value / (total - 1)))
+})
 </script>
 
 <template>
   <div class="catalog-page">
+    <CatalogBackdrop :progress="backdropProgress" />
     <header class="catalog-header">
       <p class="eyebrow">BARANG-BARANG</p>
       <h1 class="brand-title">KOPERASI</h1>
@@ -373,9 +381,6 @@ function formatRupiah(value) {
               <div class="card-caption">
                 <h2 class="product-name">{{ product.name }}</h2>
                 <p class="product-price">{{ formatRupiah(product.price) }}</p>
-                <p class="product-stock" :class="{ empty: product.stock === 0 }">
-                  {{ product.stock > 0 ? `Stok: ${product.stock} pcs` : 'Stok habis' }}
-                </p>
               </div>
             </article>
           </div>
@@ -421,9 +426,10 @@ function formatRupiah(value) {
 
 <style scoped>
 .catalog-page {
+  position: relative;
   min-height: 100vh;
-  background-color: #ede6dd;
-  color: #1b1416;
+  background-color: #1e45fb;
+  color: #ffffff;
   font-family: 'Playfair Display', Georgia, serif;
   display: flex;
   flex-direction: column;
@@ -432,6 +438,8 @@ function formatRupiah(value) {
 
 /* Header Tengah */
 .catalog-header {
+  position: relative;
+  z-index: 1;
   max-width: 1120px;
   width: 100%;
   margin: 0 auto;
@@ -450,7 +458,7 @@ function formatRupiah(value) {
   font-weight: 600;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #1b1416;
+  color: #ffffff;
 }
 
 .brand-title {
@@ -460,7 +468,7 @@ function formatRupiah(value) {
   font-weight: 400;
   line-height: 0.95;
   letter-spacing: 0.02em;
-  color: #6e1f2f;
+  color: #ffffff;
 }
 
 /* Deretan Chip Kategori */
@@ -476,10 +484,10 @@ function formatRupiah(value) {
 
 .category-pill {
   padding: 8px 18px;
-  border: 1px solid #dfd6cb;
+  border: 1px solid #ffffff;
   border-radius: 8px;
-  background-color: #f8f5f0;
-  color: #1b1416;
+  background-color: transparent;
+  color: #ffffff;
   font-family: 'Playfair Display', Georgia, serif;
   font-size: 0.92rem;
   font-weight: 600;
@@ -489,14 +497,15 @@ function formatRupiah(value) {
 }
 
 .category-pill:hover {
-  border-color: #6e1f2f;
-  color: #6e1f2f;
+  border-color: #ffffff;
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.12);
 }
 
 .category-pill.active {
-  background-color: #6e1f2f;
-  border-color: #6e1f2f;
-  color: #f8f5f0;
+  background-color: #cdf22b;
+  border-color: #cdf22b;
+  color: #1e45fb;
 }
 
 /* Search Ringkas */
@@ -512,7 +521,7 @@ function formatRupiah(value) {
   transform: translateY(-50%);
   width: 15px;
   height: 15px;
-  color: #9a8f89;
+  color: #ffffff;
   pointer-events: none;
 }
 
@@ -520,9 +529,9 @@ function formatRupiah(value) {
   width: 100%;
   padding: 7px 6px 7px 26px;
   border: 0;
-  border-bottom: 1px solid #c9beb3;
+  border-bottom: 1px solid #ffffff;
   background: transparent;
-  color: #1b1416;
+  color: #ffffff;
   font-family: 'Playfair Display', Georgia, serif;
   font-size: 0.9rem;
   outline: none;
@@ -530,15 +539,17 @@ function formatRupiah(value) {
 }
 
 .search::placeholder {
-  color: #9a8f89;
+  color: rgba(255, 255, 255, 0.7);
 }
 
 .search:focus {
-  border-bottom-color: #6e1f2f;
+  border-bottom-color: #ffffff;
 }
 
 /* Area Carousel */
 .catalog-main {
+  position: relative;
+  z-index: 1;
   flex: 1;
   width: 100%;
   max-width: 1120px;
@@ -590,9 +601,9 @@ function formatRupiah(value) {
   padding: 20px 18px 22px;
   box-sizing: border-box;
   border-radius: 18px;
-  background-color: #f8f5f0;
-  border: 1px solid #e4dbd0;
-  box-shadow: 0 10px 26px rgba(27, 20, 22, 0.08);
+  background-color: #cdf22b;
+  border: 1px solid #cdf22b;
+  box-shadow: 0 10px 26px rgba(27, 20, 22, 0.28);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -609,8 +620,8 @@ function formatRupiah(value) {
 
 .product-card.is-center {
   cursor: grab;
-  border-color: #dfd4c7;
-  box-shadow: 0 20px 42px rgba(27, 20, 22, 0.14);
+  border-color: #cdf22b;
+  box-shadow: 0 20px 42px rgba(27, 20, 22, 0.38);
 }
 
 .carousel-stage.dragging .product-card.is-center {
@@ -650,8 +661,8 @@ function formatRupiah(value) {
   width: 76px;
   height: 76px;
   border-radius: 50%;
-  background-color: #ede6dd;
-  color: #6e1f2f;
+  background-color: #f1facb;
+  color: #1e45fb;
   font-size: 1.75rem;
   font-weight: 700;
   display: flex;
@@ -673,7 +684,7 @@ function formatRupiah(value) {
   font-size: 1.05rem;
   font-weight: 700;
   line-height: 1.25;
-  color: #1b1416;
+  color: #ffffff;
 }
 
 .product-price {
@@ -682,19 +693,7 @@ function formatRupiah(value) {
   font-size: 0.98rem;
   font-weight: 600;
   font-variant-numeric: lining-nums tabular-nums;
-  color: #6e1f2f;
-}
-
-.product-stock {
-  margin: 2px 0 0;
-  font-size: 0.78rem;
-  font-variant-numeric: lining-nums tabular-nums;
-  color: #9a8f89;
-}
-
-.product-stock.empty {
-  color: #6e1f2f;
-  font-weight: 600;
+  color: #ffffff;
 }
 
 /* Tombol Panah Kiri & Kanan */
@@ -706,21 +705,21 @@ function formatRupiah(value) {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  border: 1px solid #dfd6cb;
-  background-color: #f8f5f0;
-  color: #1b1416;
+  border: 1px solid #ffffff;
+  background-color: #ffffff;
+  color: #1e45fb;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(27, 20, 22, 0.1);
+  box-shadow: 0 4px 14px rgba(27, 20, 22, 0.22);
   transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
 .nav-arrow:hover {
-  background-color: #6e1f2f;
-  border-color: #6e1f2f;
-  color: #f8f5f0;
+  background-color: #ffffff;
+  border-color: #ffffff;
+  color: #1736c9;
 }
 
 .nav-prev {
@@ -752,30 +751,30 @@ function formatRupiah(value) {
   padding: 0;
   border: none;
   border-radius: 999px;
-  background-color: #c9beb3;
+  background-color: #ffffff;
   cursor: pointer;
   transition: width 0.25s ease, background-color 0.25s ease;
 }
 
 .dot.active {
   width: 22px;
-  background-color: #6e1f2f;
+  background-color: #cdf22b;
 }
 
 /* Status */
 .info {
   margin: 48px 0;
-  color: #9a8f89;
+  color: #ffffff;
   font-size: 0.98rem;
 }
 
 .error {
   margin: 32px 0;
   padding: 12px 18px;
-  border: 1px solid #d8b4bc;
+  border: 1px solid #f2b8be;
   border-radius: 10px;
-  background: #f5e9ec;
-  color: #6e1f2f;
+  background: #fdecee;
+  color: #b42318;
   font-size: 0.92rem;
 }
 

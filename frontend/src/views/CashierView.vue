@@ -524,7 +524,7 @@ onMounted(() => {
 <style scoped>
 .cashier-page {
   min-height: calc(100vh - 65px);
-  background-color: #ede6dd;
+  background-color: #f1facb;
   color: #1b1416;
   font-family: 'Playfair Display', Georgia, serif;
 }
@@ -563,7 +563,7 @@ onMounted(() => {
   font-family: 'Playfair Display', Georgia, serif;
   font-size: 1.45rem;
   font-weight: 700;
-  color: #6e1f2f;
+  color: #1e45fb;
 }
 
 .category-chips {
@@ -587,14 +587,14 @@ onMounted(() => {
 }
 
 .category-chip:hover {
-  border-color: #6e1f2f;
-  color: #6e1f2f;
+  border-color: #1e45fb;
+  color: #1e45fb;
 }
 
 .category-chip.active {
-  background-color: #6e1f2f;
-  border-color: #6e1f2f;
-  color: #f8f5f0;
+  background-color: #1e45fb;
+  border-color: #1e45fb;
+  color: #cdf22b;
 }
 
 .btn-refresh {
@@ -615,8 +615,8 @@ onMounted(() => {
 }
 
 .btn-refresh:hover:not(:disabled) {
-  border-color: #6e1f2f;
-  color: #6e1f2f;
+  border-color: #1e45fb;
+  color: #1e45fb;
 }
 
 .btn-refresh:disabled {
@@ -681,8 +681,8 @@ onMounted(() => {
 }
 
 .search-input:focus {
-  border-color: #6e1f2f;
-  box-shadow: 0 0 0 3px rgba(110, 31, 47, 0.12);
+  border-color: #1e45fb;
+  box-shadow: 0 0 0 3px rgba(30, 69, 251, 0.12);
 }
 
 /* State Cards */
@@ -700,7 +700,7 @@ onMounted(() => {
   height: 32px;
   margin: 0 auto 12px;
   border: 3px solid #dfd6cb;
-  border-top-color: #6e1f2f;
+  border-top-color: #1e45fb;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -712,20 +712,20 @@ onMounted(() => {
 }
 
 .error-state {
-  background-color: #f5e9ec;
-  border-color: #d8b4bc;
+  background-color: #fdecee;
+  border-color: #f2b8be;
 }
 
 .error-msg {
-  color: #6e1f2f;
+  color: #b42318;
   font-weight: 600;
   margin: 0 0 12px;
 }
 
 .btn-retry {
   padding: 8px 18px;
-  background-color: #6e1f2f;
-  color: #f8f5f0;
+  background-color: #1e45fb;
+  color: #cdf22b;
   border: none;
   border-radius: 999px;
   font-family: 'Playfair Display', Georgia, serif;
@@ -758,18 +758,18 @@ onMounted(() => {
 
 .product-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 20px rgba(110, 31, 47, 0.1);
+  box-shadow: 0 10px 20px rgba(30, 69, 251, 0.1);
 }
 
 .product-card.in-cart {
-  border-color: #6e1f2f;
+  border-color: #1e45fb;
 }
 
 .product-card.out-of-stock {
   opacity: 0.72;
 }
 
-/* Bulatan stok marun / abu-abu di pojok kiri atas menimpa tepi */
+/* Bulatan stok lime / abu-abu di pojok kiri atas menimpa tepi */
 .stock-bubble {
   position: absolute;
   top: -10px;
@@ -780,9 +780,9 @@ onMounted(() => {
   padding: 0 6px;
   box-sizing: border-box;
   border-radius: 999px;
-  background-color: #6e1f2f;
-  color: #f8f5f0;
-  border: 2px solid #ede6dd;
+  background-color: #cdf22b;
+  color: #1e45fb;
+  border: 2px solid #f1facb;
   font-size: 0.82rem;
   font-weight: 700;
   font-variant-numeric: lining-nums tabular-nums;
@@ -801,7 +801,7 @@ onMounted(() => {
   width: 100%;
   aspect-ratio: 1 / 1;
   border-radius: 12px;
-  background-color: #ede6dd;
+  background-color: #f1facb;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -822,7 +822,7 @@ onMounted(() => {
   height: 58px;
   border-radius: 50%;
   background-color: #f8f5f0;
-  color: #6e1f2f;
+  color: #1e45fb;
   font-size: 1.4rem;
   font-weight: 700;
   display: flex;
@@ -856,8 +856,8 @@ onMounted(() => {
 .btn-add-cart {
   width: 100%;
   padding: 10px 12px;
-  background-color: #6e1f2f;
-  color: #f8f5f0;
+  background-color: #1e45fb;
+  color: #cdf22b;
   border: none;
   border-radius: 10px;
   font-family: 'Playfair Display', Georgia, serif;
@@ -869,7 +869,7 @@ onMounted(() => {
 }
 
 .btn-add-cart:hover:not(:disabled) {
-  background-color: #561624;
+  background-color: #1736c9;
 }
 
 .btn-add-cart:disabled {
@@ -914,12 +914,12 @@ onMounted(() => {
   font-family: 'Playfair Display', Georgia, serif;
   font-size: 1.35rem;
   font-weight: 700;
-  color: #6e1f2f;
+  color: #1e45fb;
 }
 
 .cart-count-badge {
-  background-color: #ede6dd;
-  color: #6e1f2f;
+  background-color: #f1facb;
+  color: #1e45fb;
   font-size: 0.78rem;
   font-weight: 700;
   font-variant-numeric: lining-nums tabular-nums;
@@ -930,7 +930,7 @@ onMounted(() => {
 .btn-clear-cart {
   background: transparent;
   border: 1px solid transparent;
-  color: #9a8f89;
+  color: #1e45fb;
   cursor: pointer;
   padding: 6px;
   border-radius: 8px;
@@ -941,8 +941,8 @@ onMounted(() => {
 }
 
 .btn-clear-cart:hover:not(:disabled) {
-  color: #6e1f2f;
-  background-color: #ede6dd;
+  color: #1736c9;
+  background-color: #f1facb;
 }
 
 .btn-clear-cart:disabled {
@@ -952,8 +952,8 @@ onMounted(() => {
 
 /* Alert Error Checkout */
 .checkout-alert-error {
-  background-color: #f5e9ec;
-  border-bottom: 1px solid #d8b4bc;
+  background-color: #fdecee;
+  border-bottom: 1px solid #f2b8be;
   padding: 12px 16px;
   display: flex;
   align-items: flex-start;
@@ -975,7 +975,7 @@ onMounted(() => {
 .alert-icon-svg {
   width: 18px;
   height: 18px;
-  color: #6e1f2f;
+  color: #b42318;
   flex-shrink: 0;
   margin-top: 2px;
 }
@@ -986,13 +986,13 @@ onMounted(() => {
 
 .alert-title {
   font-weight: 700;
-  color: #6e1f2f;
+  color: #b42318;
   font-size: 0.875rem;
   margin-bottom: 2px;
 }
 
 .alert-message {
-  color: #1b1416;
+  color: #b42318;
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -1006,7 +1006,7 @@ onMounted(() => {
 .btn-alert-close {
   background: none;
   border: none;
-  color: #6e1f2f;
+  color: #b42318;
   cursor: pointer;
   padding: 2px;
   display: inline-flex;
@@ -1045,7 +1045,7 @@ onMounted(() => {
 }
 
 .cart-item {
-  background-color: #ede6dd;
+  background-color: #f1facb;
   border: 1px solid #dfd6cb;
   border-radius: 10px;
   padding: 10px 12px;
@@ -1070,7 +1070,7 @@ onMounted(() => {
 .btn-remove-item {
   background: none;
   border: none;
-  color: #9a8f89;
+  color: #1e45fb;
   cursor: pointer;
   padding: 2px;
   display: inline-flex;
@@ -1079,7 +1079,7 @@ onMounted(() => {
 }
 
 .btn-remove-item:hover:not(:disabled) {
-  color: #6e1f2f;
+  color: #1736c9;
 }
 
 .btn-remove-item:disabled {
@@ -1123,7 +1123,7 @@ onMounted(() => {
   width: 28px;
   height: 28px;
   border: none;
-  background-color: #ede6dd;
+  background-color: #f1facb;
   color: #1b1416;
   font-family: 'Playfair Display', Georgia, serif;
   font-weight: 700;
@@ -1160,7 +1160,7 @@ onMounted(() => {
 }
 
 .qty-input:disabled {
-  background-color: #ede6dd;
+  background-color: #f1facb;
 }
 
 .qty-input::-webkit-outer-spin-button,
@@ -1210,7 +1210,7 @@ onMounted(() => {
 
 .total-amount {
   font-weight: 700;
-  color: #6e1f2f;
+  color: #1e45fb;
   font-size: 1.25rem;
   font-variant-numeric: lining-nums tabular-nums;
 }
@@ -1218,8 +1218,8 @@ onMounted(() => {
 .btn-checkout {
   width: 100%;
   padding: 12px 16px;
-  background-color: #6e1f2f;
-  color: #f8f5f0;
+  background-color: #1e45fb;
+  color: #cdf22b;
   border: none;
   border-radius: 10px;
   font-family: 'Playfair Display', Georgia, serif;
@@ -1234,11 +1234,12 @@ onMounted(() => {
 }
 
 .btn-checkout:hover:not(:disabled) {
-  background-color: #561624;
+  background-color: #1736c9;
 }
 
 .btn-checkout:disabled {
   background-color: #9a8f89;
+  color: #f8f5f0;
   cursor: not-allowed;
   opacity: 0.75;
 }
@@ -1302,8 +1303,8 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background-color: #ede6dd;
-  color: #6e1f2f;
+  background-color: #f1facb;
+  color: #1e45fb;
   font-size: 0.825rem;
   font-weight: 700;
   padding: 5px 14px;
@@ -1315,7 +1316,7 @@ onMounted(() => {
   font-family: 'Playfair Display', Georgia, serif;
   font-size: 1.3rem;
   font-weight: 700;
-  color: #6e1f2f;
+  color: #1e45fb;
   margin: 0 0 6px;
 }
 
@@ -1385,7 +1386,7 @@ onMounted(() => {
 
 .receipt-total-amount {
   font-weight: 700;
-  color: #6e1f2f;
+  color: #1e45fb;
   font-size: 1.35rem;
 }
 
@@ -1404,8 +1405,8 @@ onMounted(() => {
 .btn-receipt-close {
   width: 100%;
   padding: 12px;
-  background-color: #6e1f2f;
-  color: #f8f5f0;
+  background-color: #1e45fb;
+  color: #cdf22b;
   border: none;
   border-radius: 10px;
   font-family: 'Playfair Display', Georgia, serif;
@@ -1416,7 +1417,7 @@ onMounted(() => {
 }
 
 .btn-receipt-close:hover {
-  background-color: #561624;
+  background-color: #1736c9;
 }
 
 /* Responsif Tablet & HP */

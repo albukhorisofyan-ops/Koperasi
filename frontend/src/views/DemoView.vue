@@ -323,7 +323,7 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 .page-title {
   font-size: 1.6rem;
   font-weight: 700;
-  color: #6e1f2f;
+  color: #1e45fb;
   margin: 0;
 }
 
@@ -335,8 +335,8 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 
 .btn-run {
   padding: 11px 20px;
-  background-color: #6e1f2f;
-  color: #f8f5f0;
+  background-color: #1e45fb;
+  color: #cdf22b;
   border: none;
   border-radius: 999px;
   font-family: 'Playfair Display', Georgia, serif;
@@ -347,11 +347,12 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 }
 
 .btn-run:hover:not(:disabled) {
-  background-color: #561624;
+  background-color: #1736c9;
 }
 
 .btn-run:disabled {
   background-color: #9a8f89;
+  color: #f8f5f0;
   cursor: not-allowed;
 }
 
@@ -381,7 +382,7 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
   height: 32px;
   margin: 0 auto 12px;
   border: 3px solid #dfd6cb;
-  border-top-color: #6e1f2f;
+  border-top-color: #1e45fb;
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -395,7 +396,7 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 .scenario-card {
   background-color: #f8f5f0;
   border: 1px solid #dfd6cb;
-  border-left: 4px solid #6e1f2f;
+  border-left: 4px solid #1e45fb;
   border-radius: 16px;
   padding: 18px 20px;
   margin-bottom: 20px;
@@ -404,7 +405,7 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 .scenario-title {
   font-size: 1.05rem;
   font-weight: 700;
-  color: #6e1f2f;
+  color: #1e45fb;
   margin: 0 0 10px;
 }
 
@@ -448,22 +449,26 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 
 .alert-success {
   background-color: #f8f5f0;
-  border-color: #6e1f2f;
+  border-color: #1e45fb;
   color: #1b1416;
 }
 
 .alert-error {
-  background-color: #f5e9ec;
-  border-color: #d8b4bc;
-  color: #6e1f2f;
+  background-color: #fdecee;
+  border-color: #f2b8be;
+  color: #b42318;
 }
 
 .alert-icon-svg {
   width: 20px;
   height: 20px;
-  color: #6e1f2f;
+  color: #1e45fb;
   flex-shrink: 0;
   margin-top: 2px;
+}
+
+.alert-error .alert-icon-svg {
+  color: #b42318;
 }
 
 .alert-text {
@@ -475,11 +480,11 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 .alert-detail {
   margin: 8px 0 0;
   font-size: 0.825rem;
-  color: #6e1f2f;
+  color: #b42318;
 }
 
 .alert-detail code {
-  background-color: #ede6dd;
+  background-color: #f1facb;
   padding: 2px 6px;
   border-radius: 4px;
   font-weight: 600;
@@ -539,7 +544,7 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 .panel-title {
   font-size: 1.05rem;
   font-weight: 700;
-  color: #6e1f2f;
+  color: #1e45fb;
   margin: 0 0 14px;
 }
 
@@ -591,13 +596,13 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 }
 
 .phase-failed {
-  background-color: #6e1f2f;
-  box-shadow: 0 0 0 2px #d8b4bc;
+  background-color: #b42318;
+  box-shadow: 0 0 0 2px #f2b8be;
 }
 
 .phase-success {
-  background-color: #6e1f2f;
-  box-shadow: 0 0 0 2px #ede6dd;
+  background-color: #1e45fb;
+  box-shadow: 0 0 0 2px #f1facb;
 }
 
 .timeline-body {
@@ -623,7 +628,7 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 9999px;
-  background-color: #ede6dd;
+  background-color: #f1facb;
   color: #1b1416;
 }
 
@@ -633,12 +638,12 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 }
 
 .timeline-phase.phase-failed {
-  background-color: #f5e9ec;
-  color: #6e1f2f;
+  background-color: #fdecee;
+  color: #b42318;
 }
 
 .timeline-phase.phase-success {
-  background-color: #6e1f2f;
+  background-color: #1e45fb;
   color: #f8f5f0;
 }
 
@@ -662,7 +667,7 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 .stock-table th {
   text-align: left;
   padding: 8px 10px;
-  background-color: #ede6dd;
+  background-color: #f1facb;
   color: #1b1416;
   font-weight: 700;
   border-bottom: 1px solid #dfd6cb;
@@ -681,7 +686,7 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 }
 
 .stock-table tr.row-target {
-  background-color: #f5e9ec;
+  background-color: #fdecee;
 }
 
 .text-right {
@@ -698,8 +703,8 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 }
 
 .status-ok {
-  background-color: #ede6dd;
-  color: #6e1f2f;
+  background-color: #f1facb;
+  color: #1e45fb;
 }
 
 .status-online {

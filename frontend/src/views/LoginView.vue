@@ -55,7 +55,7 @@ async function submit() {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-color: #ede6dd;
+  background-color: #f1facb;
   color: #1b1416;
   font-family: 'Playfair Display', Georgia, serif;
   padding: 16px;
@@ -80,7 +80,7 @@ async function submit() {
   font-size: 2rem;
   font-weight: 400;
   letter-spacing: 0.02em;
-  color: #6e1f2f;
+  color: #1e45fb;
   line-height: 1.05;
 }
 
@@ -110,16 +110,16 @@ input {
 }
 
 input:focus {
-  border-color: #6e1f2f;
-  box-shadow: 0 0 0 3px rgba(110, 31, 47, 0.14);
+  border-color: #1e45fb;
+  box-shadow: 0 0 0 3px rgba(30, 69, 251, 0.14);
 }
 
 .error {
   margin: 8px 0 0;
   padding: 10px 12px;
-  background-color: #f5e9ec;
-  border: 1px solid #d8b4bc;
-  color: #6e1f2f;
+  background-color: #fdecee;
+  border: 1px solid #f2b8be;
+  color: #b42318;
   border-radius: 10px;
   font-size: 0.875rem;
   font-weight: 600;
@@ -130,8 +130,8 @@ button {
   padding: 12px;
   border: none;
   border-radius: 10px;
-  background-color: #6e1f2f;
-  color: #f8f5f0;
+  background-color: #1e45fb;
+  color: #cdf22b;
   font-family: 'Playfair Display', Georgia, serif;
   font-size: 1rem;
   font-weight: 700;
@@ -140,11 +140,12 @@ button {
 }
 
 button:hover:not(:disabled) {
-  background-color: #561624;
+  background-color: #1736c9;
 }
 
 button:disabled {
   background-color: #9a8f89;
+  color: #f8f5f0;
   opacity: 0.75;
   cursor: not-allowed;
 }

@@ -42,7 +42,7 @@ async function handleLogout() {
 body {
   margin: 0;
   padding: 0;
-  background-color: #ede6dd;
+  background-color: #f1facb;
   color: #1b1416;
   font-family: 'Playfair Display', Georgia, serif;
   -webkit-font-smoothing: antialiased;
@@ -54,7 +54,7 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: #ede6dd;
+  background-color: #f1facb;
 }
 
 .app-header {
@@ -87,7 +87,7 @@ body {
   font-size: 1.55rem;
   font-weight: 400;
   letter-spacing: 0.02em;
-  color: #6e1f2f;
+  color: #1e45fb;
   line-height: 1;
 }
 
@@ -109,7 +109,7 @@ body {
 }
 
 .nav-link:hover {
-  color: #6e1f2f;
+  color: #1e45fb;
 }
 
 .nav-link.active {
@@ -119,9 +119,9 @@ body {
 }
 
 .logout-btn {
-  border: 1px solid #6e1f2f;
-  background-color: #6e1f2f;
-  color: #f8f5f0;
+  border: 1px solid #1e45fb;
+  background-color: #1e45fb;
+  color: #cdf22b;
   font-family: 'Playfair Display', Georgia, serif;
   font-size: 0.875rem;
   font-weight: 600;
@@ -132,8 +132,8 @@ body {
 }
 
 .logout-btn:hover {
-  background-color: #561624;
-  border-color: #561624;
+  background-color: #1736c9;
+  border-color: #1736c9;
 }
 
 .app-main {

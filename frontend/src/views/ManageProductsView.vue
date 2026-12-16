@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { productApi } from '@/api'
+import ProductImage from '@/utils/productImage'
 
 const products = ref([])
 const loading = ref(false)
@@ -368,91 +369,52 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="manage-container">
-    <div class="header-row">
-      <div>
-        <h1 class="page-title">Kelola Barang &amp; Stok</h1>
-        <p class="page-subtitle">Tambah barang baru, perbarui nama/harga, atau tambah stok barang (restock)</p>
-      </div>
-      <div class="header-actions">
-        <button type="button" class="btn-refresh" :disabled="loading" @click="fetchProducts">
-          <svg
-            class="icon-svg"
-            :class="{ spinning: loading }"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
-            <polyline points="21 3 21 9 15 9" />
-          </svg>
-          <span>{{ loading ? 'Memuat...' : 'Muat Ulang' }}</span>
-        </button>
-      </div>
-    </div>
+  <div class="manage-page">
+    <div class="manage-layout">
+      <header class="page-header">
+        <div class="page-heading">
+          <h1 class="page-title">Kelola Barang &amp; Stok</h1>
+          <p class="page-subtitle">Tambah barang baru, perbarui nama/harga, atau tambah stok barang (restock)</p>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn-refresh" :disabled="loading" @click="fetchProducts">
+            <svg
+              class="icon-svg"
+              :class="{ spinning: loading }"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+              <polyline points="21 3 21 9 15 9" />
+            </svg>
+            <span>{{ loading ? 'Memuat...' : 'Muat Ulang' }}</span>
+          </button>
+        </div>
+      </header>
 
-    <!-- Alert Sukses Toast/Banner -->
-    <div v-if="successNotice" class="alert-banner alert-success">
-      <span class="alert-inline">
-        <svg
-          class="icon-svg"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.4"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <polyline points="20 6 9 17 4 12" />
-        </svg>
-        <span>{{ successNotice }}</span>
-      </span>
-      <button type="button" class="btn-close-alert" aria-label="Tutup" @click="successNotice = null">
-        <svg
-          class="icon-svg-sm"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <line x1="18" y1="6" x2="6" y2="18" />
-          <line x1="6" y1="6" x2="18" y2="18" />
-        </svg>
-      </button>
-    </div>
-
-    <!-- Formulir Tambah Barang Baru -->
-    <div class="card form-card">
-      <h2 class="card-title">Tambah Barang Baru</h2>
-      <p class="card-subtitle">Masukkan rincian nama, harga satuan, dan stok awal barang</p>
-
-      <div v-if="createError" class="alert-banner alert-danger">
+      <!-- Alert Sukses Toast/Banner -->
+      <div v-if="successNotice" class="alert-banner alert-success">
         <span class="alert-inline">
           <svg
             class="icon-svg"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
-            stroke-width="2"
+            stroke-width="2.4"
             stroke-linecap="round"
             stroke-linejoin="round"
             aria-hidden="true"
           >
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="12" />
-            <line x1="12" y1="16" x2="12.01" y2="16" />
+            <polyline points="20 6 9 17 4 12" />
           </svg>
-          <span>{{ createError }}</span>
+          <span>{{ successNotice }}</span>
         </span>
-        <button type="button" class="btn-close-alert" aria-label="Tutup" @click="createError = null">
+        <button type="button" class="btn-close-alert" aria-label="Tutup" @click="successNotice = null">
           <svg
             class="icon-svg-sm"
             viewBox="0 0 24 24"
@@ -469,410 +431,543 @@ onMounted(() => {
         </button>
       </div>
 
-      <form class="create-form" @submit.prevent="handleCreateProduct">
-        <div class="form-group form-group-name">
-          <label class="form-label">Nama Barang</label>
-          <input
-            v-model="newProduct.name"
-            type="text"
-            placeholder="Contoh: Pulpen Gel 0.5mm"
-            class="form-input"
-            required
-          />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Harga Satuan (Rp)</label>
-          <input
-            v-model="newProduct.price"
-            type="number"
-            min="1"
-            placeholder="Contoh: 3500"
-            class="form-input num"
-            required
-          />
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Stok Awal (pcs)</label>
-          <input
-            v-model="newProduct.stock"
-            type="number"
-            min="0"
-            placeholder="Contoh: 50"
-            class="form-input num"
-            required
-          />
-        </div>
-
-        <div class="form-group form-group-btn">
-          <label class="form-label invisible-label">Aksi</label>
-          <button
-            type="submit"
-            class="btn-submit-product"
-            :disabled="isSubmittingNew"
-          >
-            <span v-if="isSubmittingNew">Menyimpan...</span>
-            <span v-else>+ Tambah Barang</span>
-          </button>
-        </div>
-
-        <div class="form-group form-group-image">
-          <label class="form-label">Gambar Barang (opsional)</label>
-          <input
-            ref="newImageInput"
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            class="form-input file-input"
-            @change="handleNewImageChange"
-          />
-          <span class="form-hint">Format JPG, JPEG, PNG, atau WEBP. Maksimal 2 MB.</span>
-          <div v-if="newImagePreview" class="image-preview">
-            <img :src="newImagePreview" alt="Pratinjau gambar barang" />
+      <div class="manage-grid">
+        <!-- Formulir Tambah Barang Baru -->
+        <section class="panel form-card">
+          <div class="panel-heading">
+            <h2 class="card-title">Tambah Barang Baru</h2>
+            <p class="card-subtitle">Masukkan rincian nama, harga satuan, dan stok awal barang</p>
           </div>
-        </div>
-      </form>
-    </div>
 
-    <!-- Tabel Daftar Barang -->
-    <div class="card table-card">
-      <div class="table-card-header">
-        <h2 class="card-title num">Daftar Inventaris Barang ({{ products.length }} produk)</h2>
-        <div class="search-box">
-          <input
-            v-model="searchQuery"
-            type="text"
-            placeholder="Cari nama barang..."
-            class="search-input-small"
-          />
-        </div>
-      </div>
+          <div v-if="createError" class="alert-banner alert-danger">
+            <span class="alert-inline">
+              <svg
+                class="icon-svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+              </svg>
+              <span>{{ createError }}</span>
+            </span>
+            <button type="button" class="btn-close-alert" aria-label="Tutup" @click="createError = null">
+              <svg
+                class="icon-svg-sm"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
 
-      <!-- State Loading -->
-      <div v-if="loading && products.length === 0" class="state-card loading-state">
-        <div class="spinner"></div>
-        <p>Mengambil data barang...</p>
-      </div>
-
-      <!-- State Error -->
-      <div v-else-if="listError" class="state-card error-state">
-        <p class="error-msg">{{ listError }}</p>
-        <button type="button" class="btn-retry" @click="fetchProducts">Coba Lagi</button>
-      </div>
-
-      <!-- State Kosong -->
-      <div v-else-if="filteredProducts.length === 0" class="state-card empty-state">
-        <p v-if="searchQuery">Tidak ada barang yang cocok dengan "{{ searchQuery }}".</p>
-        <p v-else>Belum ada barang aktif di database.</p>
-      </div>
-
-      <!-- Tabel Data -->
-      <div v-else class="table-responsive">
-        <table class="product-table">
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>Nama Barang</th>
-              <th>Harga Satuan</th>
-              <th>Sisa Stok</th>
-              <th class="text-center">Aksi Pengelolaan</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="product in filteredProducts" :key="product.id">
-              <td class="text-muted num">#{{ product.id }}</td>
-              <td class="font-bold text-dark">{{ product.name }}</td>
-              <td class="font-semibold text-price num">{{ formatRupiah(product.price) }}</td>
-              <td>
-                <span
-                  class="stock-badge num"
-                  :class="{
-                    'badge-danger': product.stock === 0,
-                    'badge-warning': product.stock > 0 && product.stock <= 5,
-                    'badge-success': product.stock > 5,
-                  }"
-                >
-                  {{ product.stock }} pcs
-                </span>
-              </td>
-              <td class="text-center actions-cell">
-                <button
-                  type="button"
-                  class="btn-action btn-image"
-                  title="Ganti Gambar Barang"
-                  @click="openImageModal(product)"
-                >
-                  <svg
-                    class="icon-svg-sm"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                    <circle cx="8.5" cy="8.5" r="1.5" />
-                    <polyline points="21 15 16 10 5 21" />
-                  </svg>
-                  <span>Gambar</span>
-                </button>
-                <button
-                  type="button"
-                  class="btn-action btn-edit"
-                  title="Ubah Nama atau Harga"
-                  @click="openEditModal(product)"
-                >
-                  <svg
-                    class="icon-svg-sm"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 20h9" />
-                    <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-                  </svg>
-                  <span>Ubah</span>
-                </button>
-                <button
-                  type="button"
-                  class="btn-action btn-restock"
-                  title="Tambah Stok (Restock)"
-                  @click="openRestockModal(product)"
-                >
-                  <span>+ Tambah Stok</span>
-                </button>
-                <button
-                  type="button"
-                  class="btn-action btn-deactivate"
-                  title="Nonaktifkan Barang"
-                  @click="openDeactivateModal(product)"
-                >
-                  <svg
-                    class="icon-svg-sm"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    aria-hidden="true"
-                  >
-                    <circle cx="12" cy="12" r="10" />
-                    <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
-                  </svg>
-                  <span>Nonaktifkan</span>
-                </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- Modal Ubah Nama / Harga -->
-    <div v-if="editModal.open" class="modal-backdrop" @click.self="closeEditModal">
-      <div class="modal-card">
-        <div class="modal-header">
-          <h3 class="modal-title">Ubah Nama / Harga Barang</h3>
-          <button type="button" class="btn-close-modal" aria-label="Tutup" @click="closeEditModal">
-            <svg
-              class="icon-svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </div>
-
-        <div v-if="editModal.error" class="alert-banner alert-danger">
-          <span>{{ editModal.error }}</span>
-        </div>
-
-        <form @submit.prevent="handleUpdateProduct">
-          <div class="modal-body">
-            <div class="form-group mb-4">
+          <form class="create-form" @submit.prevent="handleCreateProduct">
+            <div class="form-group form-group-name">
               <label class="form-label">Nama Barang</label>
               <input
-                v-model="editModal.name"
+                v-model="newProduct.name"
                 type="text"
+                placeholder="Contoh: Pulpen Gel 0.5mm"
                 class="form-input"
                 required
               />
             </div>
+
             <div class="form-group">
               <label class="form-label">Harga Satuan (Rp)</label>
               <input
-                v-model="editModal.price"
+                v-model="newProduct.price"
                 type="number"
                 min="1"
+                placeholder="Contoh: 3500"
                 class="form-input num"
                 required
               />
             </div>
-          </div>
-
-          <div class="modal-footer">
-            <button
-              type="button"
-              class="btn-secondary"
-              :disabled="editModal.loading"
-              @click="closeEditModal"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              class="btn-primary"
-              :disabled="editModal.loading"
-            >
-              <span v-if="editModal.loading">Menyimpan...</span>
-              <span v-else>Simpan Perubahan</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- Modal Ganti Gambar Barang -->
-    <div v-if="imageModal.open" class="modal-backdrop" @click.self="closeImageModal">
-      <div class="modal-card">
-        <div class="modal-header">
-          <h3 class="modal-title">Ganti Gambar Barang</h3>
-          <button type="button" class="btn-close-modal" aria-label="Tutup" @click="closeImageModal">
-            <svg
-              class="icon-svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </div>
-
-        <div v-if="imageModal.error" class="alert-banner alert-danger">
-          <span>{{ imageModal.error }}</span>
-        </div>
-
-        <form @submit.prevent="handleUploadImage">
-          <div class="modal-body">
-            <div class="image-product-info">
-              <div class="info-name">{{ imageModal.name }}</div>
-              <div class="info-stock">Gambar baru akan menggantikan gambar lama.</div>
-            </div>
-
-            <div v-if="imagePreview || imageModal.currentUrl" class="image-preview image-preview-modal">
-              <img
-                :src="imagePreview || imageModal.currentUrl"
-                :alt="`Gambar ${imageModal.name}`"
-              />
-            </div>
-            <p v-else class="image-empty-hint">Barang ini belum memiliki gambar.</p>
 
             <div class="form-group">
-              <label class="form-label">File Gambar</label>
+              <label class="form-label">Stok Awal (pcs)</label>
               <input
-                ref="imageInput"
+                v-model="newProduct.stock"
+                type="number"
+                min="0"
+                placeholder="Contoh: 50"
+                class="form-input num"
+                required
+              />
+            </div>
+
+            <div class="form-group form-group-btn">
+              <label class="form-label invisible-label">Aksi</label>
+              <button
+                type="submit"
+                class="btn-submit-product"
+                :disabled="isSubmittingNew"
+              >
+                <span v-if="isSubmittingNew">Menyimpan...</span>
+                <span v-else>+ Tambah Barang</span>
+              </button>
+            </div>
+
+            <div class="form-group form-group-image">
+              <label class="form-label">Gambar Barang (opsional)</label>
+              <input
+                ref="newImageInput"
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 class="form-input file-input"
-                @change="handleImageChange"
+                @change="handleNewImageChange"
               />
               <span class="form-hint">Format JPG, JPEG, PNG, atau WEBP. Maksimal 2 MB.</span>
+              <div v-if="newImagePreview" class="image-preview">
+                <img :src="newImagePreview" alt="Pratinjau gambar barang" />
+              </div>
             </div>
-          </div>
+          </form>
+        </section>
 
-          <div class="modal-footer">
-            <button
-              type="button"
-              class="btn-secondary"
-              :disabled="imageModal.loading"
-              @click="closeImageModal"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              class="btn-primary"
-              :disabled="imageModal.loading || !imageFile"
-            >
-              <span v-if="imageModal.loading">Mengunggah...</span>
-              <span v-else>Unggah Gambar</span>
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- Modal Tambah Stok (Restock) -->
-    <div v-if="restockModal.open" class="modal-backdrop" @click.self="closeRestockModal">
-      <div class="modal-card">
-        <div class="modal-header">
-          <h3 class="modal-title">Tambah Stok (Restock)</h3>
-          <button type="button" class="btn-close-modal" aria-label="Tutup" @click="closeRestockModal">
-            <svg
-              class="icon-svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </div>
-
-        <div v-if="restockModal.error" class="alert-banner alert-danger">
-          <span>{{ restockModal.error }}</span>
-        </div>
-
-        <form @submit.prevent="handleRestockProduct">
-          <div class="modal-body">
-            <div class="restock-product-info">
-              <div class="info-name">{{ restockModal.name }}</div>
-              <div class="info-stock num">Sisa stok saat ini: <strong>{{ restockModal.currentStock }} pcs</strong></div>
-            </div>
-
-            <div class="form-group mb-3">
-              <label class="form-label">Jumlah Tambahan Restock (pcs)</label>
+        <!-- Daftar Barang -->
+        <section class="panel list-card">
+          <div class="panel-heading list-heading">
+            <h2 class="card-title num">Daftar Inventaris Barang ({{ products.length }} produk)</h2>
+            <div class="search-box">
+              <svg
+                class="search-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
               <input
-                v-model="restockModal.quantity"
-                type="number"
-                min="1"
-                class="form-input font-bold num"
-                placeholder="Jumlah tambahan, misal: 10"
-                required
+                v-model="searchQuery"
+                type="text"
+                placeholder="Cari nama barang..."
+                class="search-input-small"
               />
-              <span class="form-hint">Kuantitas ini akan ditambahkan ke stok saat ini (bukan menimpa).</span>
+            </div>
+          </div>
+
+          <!-- State Loading -->
+          <div v-if="loading && products.length === 0" class="state-card loading-state">
+            <div class="spinner"></div>
+            <p>Mengambil data barang...</p>
+          </div>
+
+          <!-- State Error -->
+          <div v-else-if="listError" class="state-card error-state">
+            <p class="error-msg">
+              <svg
+                class="icon-svg inline-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                <line x1="12" y1="9" x2="12" y2="13" />
+                <line x1="12" y1="17" x2="12.01" y2="17" />
+              </svg>
+              <span>{{ listError }}</span>
+            </p>
+            <button type="button" class="btn-retry" @click="fetchProducts">Coba Lagi</button>
+          </div>
+
+          <!-- State Kosong -->
+          <div v-else-if="filteredProducts.length === 0" class="state-card empty-state">
+            <p v-if="searchQuery">Tidak ada barang yang cocok dengan "{{ searchQuery }}".</p>
+            <p v-else>Belum ada barang aktif di database.</p>
+          </div>
+
+          <!-- Daftar Barang -->
+          <div v-else class="product-list">
+            <div
+              v-for="product in filteredProducts"
+              :key="product.id"
+              class="product-row"
+              :class="{ 'is-inactive': product.is_active === false }"
+            >
+              <div class="product-thumb">
+                <ProductImage :name="product.name" :image-url="product.image_url" />
+              </div>
+
+              <div class="product-body">
+                <div class="product-top">
+                  <div class="product-identity">
+                    <h3 class="product-name">{{ product.name }}</h3>
+                    <span class="product-id num">#{{ product.id }}</span>
+                  </div>
+
+                  <span
+                    class="stock-bubble num"
+                    :class="{ empty: product.stock === 0 }"
+                    :aria-label="`Sisa stok ${product.stock} pcs`"
+                    :title="`Sisa stok: ${product.stock} pcs`"
+                  >
+                    {{ product.stock }}
+                  </span>
+                </div>
+
+                <div class="product-bottom">
+                  <div class="product-price num">{{ formatRupiah(product.price) }}</div>
+
+                  <div class="product-actions">
+                    <button
+                      type="button"
+                      class="btn-action btn-image"
+                      title="Ganti Gambar Barang"
+                      @click="openImageModal(product)"
+                    >
+                      <svg
+                        class="icon-svg-sm"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                        <circle cx="8.5" cy="8.5" r="1.5" />
+                        <polyline points="21 15 16 10 5 21" />
+                      </svg>
+                      <span>Gambar</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-action btn-edit"
+                      title="Ubah Nama atau Harga"
+                      @click="openEditModal(product)"
+                    >
+                      <svg
+                        class="icon-svg-sm"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M12 20h9" />
+                        <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                      </svg>
+                      <span>Ubah</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-action btn-restock"
+                      title="Tambah Stok (Restock)"
+                      @click="openRestockModal(product)"
+                    >
+                      <span>+ Tambah Stok</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-action btn-deactivate"
+                      title="Nonaktifkan Barang"
+                      @click="openDeactivateModal(product)"
+                    >
+                      <svg
+                        class="icon-svg-sm"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        aria-hidden="true"
+                      >
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="4.93" y1="4.93" x2="19.07" y2="19.07" />
+                      </svg>
+                      <span>Nonaktifkan</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Modal Ubah Nama / Harga -->
+      <div v-if="editModal.open" class="modal-backdrop" @click.self="closeEditModal">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3 class="modal-title">Ubah Nama / Harga Barang</h3>
+            <button type="button" class="btn-close-modal" aria-label="Tutup" @click="closeEditModal">
+              <svg
+                class="icon-svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+
+          <div v-if="editModal.error" class="alert-banner alert-danger">
+            <span>{{ editModal.error }}</span>
+          </div>
+
+          <form @submit.prevent="handleUpdateProduct">
+            <div class="modal-body">
+              <div class="form-group mb-4">
+                <label class="form-label">Nama Barang</label>
+                <input
+                  v-model="editModal.name"
+                  type="text"
+                  class="form-input"
+                  required
+                />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Harga Satuan (Rp)</label>
+                <input
+                  v-model="editModal.price"
+                  type="number"
+                  min="1"
+                  class="form-input num"
+                  required
+                />
+              </div>
             </div>
 
-            <div class="restock-preview num">
-              Stok setelah restock:
-              <strong class="text-maroon">
-                {{ restockModal.currentStock + (parseInt(restockModal.quantity, 10) || 0) }} pcs
-              </strong>
+            <div class="modal-footer">
+              <button
+                type="button"
+                class="btn-secondary"
+                :disabled="editModal.loading"
+                @click="closeEditModal"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                class="btn-primary"
+                :disabled="editModal.loading"
+              >
+                <span v-if="editModal.loading">Menyimpan...</span>
+                <span v-else>Simpan Perubahan</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Modal Ganti Gambar Barang -->
+      <div v-if="imageModal.open" class="modal-backdrop" @click.self="closeImageModal">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3 class="modal-title">Ganti Gambar Barang</h3>
+            <button type="button" class="btn-close-modal" aria-label="Tutup" @click="closeImageModal">
+              <svg
+                class="icon-svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+
+          <div v-if="imageModal.error" class="alert-banner alert-danger">
+            <span>{{ imageModal.error }}</span>
+          </div>
+
+          <form @submit.prevent="handleUploadImage">
+            <div class="modal-body">
+              <div class="image-product-info">
+                <div class="info-name">{{ imageModal.name }}</div>
+                <div class="info-stock">Gambar baru akan menggantikan gambar lama.</div>
+              </div>
+
+              <div v-if="imagePreview || imageModal.currentUrl" class="image-preview image-preview-modal">
+                <img
+                  :src="imagePreview || imageModal.currentUrl"
+                  :alt="`Gambar ${imageModal.name}`"
+                />
+              </div>
+              <p v-else class="image-empty-hint">Barang ini belum memiliki gambar.</p>
+
+              <div class="form-group">
+                <label class="form-label">File Gambar</label>
+                <input
+                  ref="imageInput"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  class="form-input file-input"
+                  @change="handleImageChange"
+                />
+                <span class="form-hint">Format JPG, JPEG, PNG, atau WEBP. Maksimal 2 MB.</span>
+              </div>
+            </div>
+
+            <div class="modal-footer">
+              <button
+                type="button"
+                class="btn-secondary"
+                :disabled="imageModal.loading"
+                @click="closeImageModal"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                class="btn-primary"
+                :disabled="imageModal.loading || !imageFile"
+              >
+                <span v-if="imageModal.loading">Mengunggah...</span>
+                <span v-else>Unggah Gambar</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Modal Tambah Stok (Restock) -->
+      <div v-if="restockModal.open" class="modal-backdrop" @click.self="closeRestockModal">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3 class="modal-title">Tambah Stok (Restock)</h3>
+            <button type="button" class="btn-close-modal" aria-label="Tutup" @click="closeRestockModal">
+              <svg
+                class="icon-svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+
+          <div v-if="restockModal.error" class="alert-banner alert-danger">
+            <span>{{ restockModal.error }}</span>
+          </div>
+
+          <form @submit.prevent="handleRestockProduct">
+            <div class="modal-body">
+              <div class="restock-product-info">
+                <div class="info-name">{{ restockModal.name }}</div>
+                <div class="info-stock num">Sisa stok saat ini: <strong>{{ restockModal.currentStock }} pcs</strong></div>
+              </div>
+
+              <div class="form-group mb-3">
+                <label class="form-label">Jumlah Tambahan Restock (pcs)</label>
+                <input
+                  v-model="restockModal.quantity"
+                  type="number"
+                  min="1"
+                  class="form-input font-bold num"
+                  placeholder="Jumlah tambahan, misal: 10"
+                  required
+                />
+                <span class="form-hint">Kuantitas ini akan ditambahkan ke stok saat ini (bukan menimpa).</span>
+              </div>
+
+              <div class="restock-preview num">
+                Stok setelah restock:
+                <strong class="text-maroon">
+                  {{ restockModal.currentStock + (parseInt(restockModal.quantity, 10) || 0) }} pcs
+                </strong>
+              </div>
+            </div>
+
+            <div class="modal-footer">
+              <button
+                type="button"
+                class="btn-secondary"
+                :disabled="restockModal.loading"
+                @click="closeRestockModal"
+              >
+                Batal
+              </button>
+              <button
+                type="submit"
+                class="btn-primary"
+                :disabled="restockModal.loading"
+              >
+                <span v-if="restockModal.loading">Menambahkan...</span>
+                <span v-else>+ Tambah Stok</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Modal Konfirmasi Nonaktifkan Barang -->
+      <div v-if="deactivateModal.open" class="modal-backdrop" @click.self="closeDeactivateModal">
+        <div class="modal-card">
+          <div class="modal-header">
+            <h3 class="modal-title">Nonaktifkan Barang</h3>
+            <button type="button" class="btn-close-modal" aria-label="Tutup" @click="closeDeactivateModal">
+              <svg
+                class="icon-svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+
+          <div v-if="deactivateModal.error" class="alert-banner alert-danger">
+            <span>{{ deactivateModal.error }}</span>
+          </div>
+
+          <div class="modal-body">
+            <p class="deactivate-confirm-text">
+              Apakah Anda yakin ingin menonaktifkan barang <strong>"{{ deactivateModal.name }}"</strong>?
+            </p>
+            <div class="deactivate-info-box">
+              <strong>Catatan:</strong> Barang ini tidak akan dihapus permanen. Barang hanya akan disembunyikan dari daftar jual kasir agar seluruh riwayat transaksi sebelumnya tetap utuh di sistem.
             </div>
           </div>
 
@@ -880,77 +975,21 @@ onMounted(() => {
             <button
               type="button"
               class="btn-secondary"
-              :disabled="restockModal.loading"
-              @click="closeRestockModal"
+              :disabled="deactivateModal.loading"
+              @click="closeDeactivateModal"
             >
               Batal
             </button>
             <button
-              type="submit"
-              class="btn-primary"
-              :disabled="restockModal.loading"
+              type="button"
+              class="btn-danger-action"
+              :disabled="deactivateModal.loading"
+              @click="handleDeactivateProduct"
             >
-              <span v-if="restockModal.loading">Menambahkan...</span>
-              <span v-else>+ Tambah Stok</span>
+              <span v-if="deactivateModal.loading">Memproses...</span>
+              <span v-else>Ya, Nonaktifkan</span>
             </button>
           </div>
-        </form>
-      </div>
-    </div>
-
-    <!-- Modal Konfirmasi Nonaktifkan Barang -->
-    <div v-if="deactivateModal.open" class="modal-backdrop" @click.self="closeDeactivateModal">
-      <div class="modal-card">
-        <div class="modal-header">
-          <h3 class="modal-title">Nonaktifkan Barang</h3>
-          <button type="button" class="btn-close-modal" aria-label="Tutup" @click="closeDeactivateModal">
-            <svg
-              class="icon-svg"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
-          </button>
-        </div>
-
-        <div v-if="deactivateModal.error" class="alert-banner alert-danger">
-          <span>{{ deactivateModal.error }}</span>
-        </div>
-
-        <div class="modal-body">
-          <p class="deactivate-confirm-text">
-            Apakah Anda yakin ingin menonaktifkan barang <strong>"{{ deactivateModal.name }}"</strong>?
-          </p>
-          <div class="deactivate-info-box">
-            <strong>Catatan:</strong> Barang ini tidak akan dihapus permanen. Barang hanya akan disembunyikan dari daftar jual kasir agar seluruh riwayat transaksi sebelumnya tetap utuh di sistem.
-          </div>
-        </div>
-
-        <div class="modal-footer">
-          <button
-            type="button"
-            class="btn-secondary"
-            :disabled="deactivateModal.loading"
-            @click="closeDeactivateModal"
-          >
-            Batal
-          </button>
-          <button
-            type="button"
-            class="btn-danger-action"
-            :disabled="deactivateModal.loading"
-            @click="handleDeactivateProduct"
-          >
-            <span v-if="deactivateModal.loading">Memproses...</span>
-            <span v-else>Ya, Nonaktifkan</span>
-          </button>
         </div>
       </div>
     </div>
@@ -958,59 +997,80 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.manage-container {
+.manage-page {
+  min-height: calc(100vh - 65px);
+  background-color: #f1facb;
+  color: #1b1416;
+  font-family: 'Playfair Display', Georgia, serif;
+}
+
+.manage-layout {
   max-width: 1240px;
   margin: 0 auto;
   padding: 28px 20px 56px;
-  font-family: 'Playfair Display', Georgia, serif;
-  color: #1b1416;
+  box-sizing: border-box;
 }
 
 .num {
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-.header-row {
+/* Header Halaman */
+.page-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
-  margin-bottom: 24px;
+  align-items: flex-end;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.page-heading {
+  min-width: 0;
 }
 
 .page-title {
+  margin: 0;
+  font-family: 'Playfair Display', Georgia, serif;
   font-size: 1.65rem;
   font-weight: 700;
   color: #1e45fb;
-  margin: 0;
 }
 
 .page-subtitle {
-  font-size: 0.9rem;
+  margin: 6px 0 0;
   color: #9a8f89;
-  margin: 4px 0 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
 }
 
 .btn-refresh {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 16px;
-  background-color: #f8f5f0;
-  border: 1px solid #d8cfc4;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 16px;
+  background-color: transparent;
+  border: 1px solid #1e45fb;
   border-radius: 999px;
-  color: #1b1416;
+  color: #1e45fb;
   font-family: 'Playfair Display', Georgia, serif;
   font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
-  transition: border-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
 .btn-refresh:hover:not(:disabled) {
-  border-color: #1e45fb;
-  color: #1e45fb;
+  background-color: #1e45fb;
+  color: #cdf22b;
 }
 
 .btn-refresh:disabled {
@@ -1030,21 +1090,27 @@ onMounted(() => {
   flex-shrink: 0;
 }
 
+.inline-icon {
+  vertical-align: text-bottom;
+  margin-right: 6px;
+}
+
 .spinning {
   animation: spin 0.9s linear infinite;
 }
 
-/* Alert Banners */
+/* Banner Alert */
 .alert-banner {
-  padding: 12px 16px;
-  border-radius: 12px;
-  margin-bottom: 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  border-radius: 14px;
   font-size: 0.9rem;
   font-weight: 600;
+  line-height: 1.4;
 }
 
 .alert-inline {
@@ -1055,87 +1121,130 @@ onMounted(() => {
 
 .alert-success {
   background-color: #f8f5f0;
+  border: 1px solid #cdf22b;
   color: #1b1416;
-  border: 1px solid #1e45fb;
+}
+
+.alert-success .icon-svg {
+  color: #1e45fb;
 }
 
 .alert-danger {
   background-color: #fdecee;
-  color: #b42318;
   border: 1px solid #f2b8be;
+  color: #b42318;
 }
 
 .btn-close-alert {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
   background: none;
   border: none;
   color: inherit;
   cursor: pointer;
-  padding: 2px;
-  display: inline-flex;
-  align-items: center;
+  flex-shrink: 0;
 }
 
-/* Cards */
-.card {
+/* Grid Dua Panel */
+.manage-grid {
+  display: grid;
+  grid-template-columns: minmax(300px, 370px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.panel {
   background-color: #f8f5f0;
   border: 1px solid #dfd6cb;
-  border-radius: 16px;
-  box-shadow: 0 2px 10px rgba(27, 20, 22, 0.05);
-  margin-bottom: 24px;
+  border-radius: 20px;
+  box-shadow: 0 6px 22px rgba(27, 20, 22, 0.06);
 }
 
 .form-card {
   padding: 24px;
 }
 
+.list-card {
+  overflow: hidden;
+}
+
+.panel-heading {
+  margin-bottom: 20px;
+}
+
 .card-title {
-  font-size: 1.2rem;
+  margin: 0 0 6px;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.25rem;
   font-weight: 700;
   color: #1e45fb;
-  margin: 0 0 4px;
+  line-height: 1.3;
 }
 
 .card-subtitle {
-  font-size: 0.85rem;
+  margin: 0;
   color: #9a8f89;
-  margin: 0 0 20px;
+  font-size: 0.85rem;
+  line-height: 1.5;
 }
 
-/* Form */
+.list-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-bottom: 0;
+  padding: 20px 22px;
+  border-bottom: 1px solid #e5ddd3;
+}
+
+.list-heading .card-title {
+  margin: 0;
+}
+
+/* Form Tambah Barang */
 .create-form {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr auto;
+  display: flex;
+  flex-direction: column;
   gap: 16px;
-  align-items: end;
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .form-label {
+  margin-bottom: 7px;
+  color: #1b1416;
   font-size: 0.825rem;
   font-weight: 600;
-  color: #1b1416;
-  margin-bottom: 6px;
 }
 
 .invisible-label {
-  visibility: hidden;
+  display: none;
 }
 
 .form-input {
-  padding: 10px 14px;
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: 0.9rem;
+  width: 100%;
+  padding: 11px 14px;
+  box-sizing: border-box;
+  background-color: #fffdf9;
+  border: 1px solid #d8cfc5;
+  border-radius: 12px;
   color: #1b1416;
-  background-color: #ffffff;
-  border: 1px solid #d0c6ba;
-  border-radius: 10px;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.92rem;
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  box-sizing: border-box;
+}
+
+.form-input::placeholder {
+  color: #9a8f89;
 }
 
 .form-input:focus {
@@ -1143,14 +1252,15 @@ onMounted(() => {
   box-shadow: 0 0 0 3px rgba(30, 69, 251, 0.12);
 }
 
-.form-hint {
-  font-size: 0.75rem;
-  color: #9a8f89;
-  margin-top: 4px;
+.form-input.num {
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
-.form-group-image {
-  grid-column: 1 / -1;
+.form-hint {
+  margin-top: 5px;
+  color: #9a8f89;
+  font-size: 0.75rem;
+  line-height: 1.45;
 }
 
 .file-input {
@@ -1159,68 +1269,103 @@ onMounted(() => {
   cursor: pointer;
 }
 
-.image-preview {
-  margin-top: 10px;
-  width: 120px;
-  height: 120px;
-  border: 1px solid #dfd6cb;
-  border-radius: 12px;
-  background-color: #f1facb;
-  overflow: hidden;
+.file-input::file-selector-button {
+  margin-right: 10px;
+  padding: 6px 12px;
+  background-color: transparent;
+  border: 1px solid #1e45fb;
+  border-radius: 999px;
+  color: #1e45fb;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.image-preview img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
+.form-group-btn {
+  margin-top: 2px;
 }
 
 .btn-submit-product {
-  padding: 10px 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 12px 18px;
   background-color: #1e45fb;
+  border: 1px solid #1e45fb;
+  border-radius: 999px;
   color: #cdf22b;
-  border: none;
-  border-radius: 10px;
   font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.92rem;
   font-weight: 700;
-  font-size: 0.9rem;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .btn-submit-product:hover:not(:disabled) {
   background-color: #1736c9;
+  border-color: #1736c9;
 }
 
 .btn-submit-product:disabled {
   background-color: #9a8f89;
+  border-color: #9a8f89;
   color: #f8f5f0;
   cursor: not-allowed;
 }
 
-/* Table Card */
-.table-card-header {
-  padding: 20px 24px;
-  border-bottom: 1px solid #e5ddd3;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
+.image-preview {
+  width: 120px;
+  height: 120px;
+  margin-top: 10px;
+  overflow: hidden;
+  background-color: #f1facb;
+  border: 1px solid #dfd6cb;
+  border-radius: 16px;
+}
+
+.image-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  box-sizing: border-box;
+  object-fit: contain;
+}
+
+/* Pencarian Daftar Barang */
+.search-box {
+  position: relative;
+  width: 240px;
+  max-width: 100%;
+  flex-shrink: 0;
+}
+
+.search-icon {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  transform: translateY(-50%);
+  color: #9a8f89;
+  pointer-events: none;
 }
 
 .search-input-small {
-  padding: 8px 14px;
-  font-family: 'Playfair Display', Georgia, serif;
+  width: 100%;
+  padding: 9px 14px 9px 36px;
+  box-sizing: border-box;
+  background-color: #fffdf9;
+  border: 1px solid #d8cfc5;
+  border-radius: 12px;
   color: #1b1416;
-  background-color: #ffffff;
-  border: 1px solid #d0c6ba;
-  border-radius: 10px;
+  font-family: 'Playfair Display', Georgia, serif;
   font-size: 0.875rem;
-  width: 240px;
   outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .search-input-small::placeholder {
@@ -1229,62 +1374,185 @@ onMounted(() => {
 
 .search-input-small:focus {
   border-color: #1e45fb;
+  box-shadow: 0 0 0 3px rgba(30, 69, 251, 0.12);
 }
 
-.table-responsive {
-  overflow-x: auto;
-}
-
-.product-table {
-  width: 100%;
-  border-collapse: collapse;
-  text-align: left;
-  font-size: 0.925rem;
-}
-
-.product-table th {
-  background-color: #f1facb;
-  padding: 12px 20px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: #1b1416;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  border-bottom: 1px solid #dfd6cb;
-}
-
-.product-table td {
-  padding: 14px 20px;
-  border-bottom: 1px solid #e8e0d6;
-}
-
-.actions-cell {
+/* Baris Daftar Barang */
+.product-list {
   display: flex;
+  flex-direction: column;
+}
+
+.product-row {
+  display: grid;
+  grid-template-columns: 60px minmax(0, 1fr);
+  gap: 14px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e8e0d6;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+
+.product-row:last-child {
+  border-bottom: none;
+}
+
+.product-row:hover {
+  background-color: rgba(205, 242, 43, 0.22);
+}
+
+.product-row.is-inactive {
+  opacity: 0.55;
+}
+
+.product-thumb {
+  width: 60px;
+  height: 60px;
+  overflow: hidden;
+  background-color: #f1facb;
+  border: 1px solid #dfd6cb;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
   justify-content: center;
-  gap: 8px;
+}
+
+.product-thumb :deep(.product-image) {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.product-thumb :deep(.product-image-file) {
+  width: 100%;
+  height: 100%;
+  padding: 5px;
+  box-sizing: border-box;
+  object-fit: contain;
+  display: block;
+}
+
+.product-thumb :deep(.product-image-placeholder) {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background-color: #f8f5f0;
+  color: #1e45fb;
+  font-size: 1rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.product-body {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.product-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.product-identity {
+  min-width: 0;
+}
+
+.product-name {
+  margin: 0;
+  color: #1b1416;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.product-id {
+  display: inline-block;
+  margin-top: 3px;
+  color: #9a8f89;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.stock-bubble {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  background-color: #cdf22b;
+  border: 2px solid #f8f5f0;
+  border-radius: 999px;
+  color: #1e45fb;
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+  box-shadow: 0 2px 6px rgba(27, 20, 22, 0.14);
+}
+
+.stock-bubble.empty {
+  background-color: #9a8f89;
+  color: #f8f5f0;
+}
+
+.product-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   flex-wrap: wrap;
+  gap: 10px;
+}
+
+.product-price {
+  color: #1b1416;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.product-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 7px;
 }
 
 .btn-action {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 5px;
   padding: 6px 12px;
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: 0.8rem;
-  font-weight: 600;
+  background-color: transparent;
+  border: 1px solid #1e45fb;
   border-radius: 999px;
+  color: #1e45fb;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.78rem;
+  font-weight: 600;
   cursor: pointer;
-  border: 1px solid #d0c6ba;
-  background-color: #f1facb;
-  color: #1b1416;
+  white-space: nowrap;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
-.btn-image:hover,
-.btn-edit:hover {
+.btn-action:hover {
+  background-color: #1e45fb;
   border-color: #1e45fb;
-  color: #1e45fb;
+  color: #cdf22b;
 }
 
 .btn-restock {
@@ -1298,56 +1566,16 @@ onMounted(() => {
   border-color: #1736c9;
 }
 
-.btn-deactivate {
-  background-color: #f1facb;
-  border-color: #1e45fb;
-  color: #1e45fb;
-}
-
-.btn-deactivate:hover {
-  background-color: #1e45fb;
-  border-color: #1e45fb;
-  color: #cdf22b;
-}
-
-.stock-badge {
-  display: inline-block;
-  padding: 4px 10px;
-  border-radius: 9999px;
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.badge-success {
-  background-color: #1e45fb;
-  color: #f8f5f0;
-}
-
-.badge-warning {
-  background-color: #f1facb;
-  color: #1e45fb;
-  border: 1px solid #dfd6cb;
-}
-
-.badge-danger {
-  background-color: #9a8f89;
-  color: #f8f5f0;
-}
-
+/* State Loading / Error / Kosong */
 .state-card {
-  padding: 48px 24px;
+  padding: 52px 24px;
   text-align: center;
   color: #9a8f89;
 }
 
-.error-state {
-  background-color: #fdecee;
-  color: #b42318;
-}
-
-.error-msg {
-  color: #b42318;
-  font-weight: 600;
+.state-card p {
+  margin: 0;
+  font-size: 0.9rem;
 }
 
 .spinner {
@@ -1361,86 +1589,153 @@ onMounted(() => {
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.error-state {
+  background-color: #fdecee;
+  color: #b42318;
+}
+
+.error-msg {
+  color: #b42318;
+  font-weight: 600;
 }
 
 .btn-retry {
-  padding: 8px 18px;
+  margin-top: 12px;
+  padding: 9px 18px;
   background-color: #1e45fb;
-  color: #cdf22b;
-  border: none;
+  border: 1px solid #1e45fb;
   border-radius: 999px;
+  color: #cdf22b;
   font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.85rem;
+  font-weight: 600;
   cursor: pointer;
-  margin-top: 8px;
 }
 
-/* Modals */
+.btn-retry:hover {
+  background-color: #1736c9;
+  border-color: #1736c9;
+}
+
+/* Modal */
 .modal-backdrop {
   position: fixed;
   inset: 0;
+  z-index: 50;
+  padding: 16px;
   background-color: rgba(27, 20, 22, 0.55);
   backdrop-filter: blur(2px);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 50;
-  padding: 16px;
+  animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .modal-card {
-  background-color: #f8f5f0;
-  color: #1b1416;
-  border: 1px solid #dfd6cb;
   width: 100%;
   max-width: 480px;
-  border-radius: 16px;
+  max-height: calc(100vh - 32px);
   padding: 24px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  background-color: #f8f5f0;
+  border: 1px solid #dfd6cb;
+  border-radius: 20px;
+  color: #1b1416;
   box-shadow: 0 20px 30px rgba(27, 20, 22, 0.2);
+  animation: scaleUp 0.2s ease-out;
+}
+
+@keyframes scaleUp {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 
 .modal-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
   margin-bottom: 16px;
 }
 
 .modal-title {
+  margin: 0;
+  color: #1e45fb;
+  font-family: 'Playfair Display', Georgia, serif;
   font-size: 1.2rem;
   font-weight: 700;
-  color: #1e45fb;
-  margin: 0;
 }
 
 .btn-close-modal {
-  background: none;
-  border: none;
-  color: #9a8f89;
-  cursor: pointer;
-  padding: 4px;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  padding: 4px;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  color: #9a8f89;
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
 }
 
 .btn-close-modal:hover {
   color: #1e45fb;
+  background-color: #f1facb;
 }
 
 .modal-body {
   margin-bottom: 20px;
 }
 
-.mb-3 { margin-bottom: 12px; }
-.mb-4 { margin-bottom: 16px; }
+.mb-3 {
+  margin-bottom: 12px;
+}
+
+.mb-4 {
+  margin-bottom: 16px;
+}
 
 .restock-product-info,
 .image-product-info {
+  padding: 12px 14px;
+  margin-bottom: 16px;
   background-color: #f1facb;
   border: 1px solid #dfd6cb;
-  padding: 12px 14px;
-  border-radius: 10px;
-  margin-bottom: 16px;
+  border-radius: 14px;
+}
+
+.info-name {
+  color: #1b1416;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.info-stock {
+  margin-top: 2px;
+  color: #9a8f89;
+  font-size: 0.85rem;
 }
 
 .image-preview-modal {
@@ -1450,120 +1745,220 @@ onMounted(() => {
 }
 
 .image-empty-hint {
-  font-size: 0.85rem;
-  color: #9a8f89;
   margin: 0 0 16px;
-}
-
-.info-name {
-  font-weight: 700;
-  font-size: 0.95rem;
-  color: #1b1416;
-}
-
-.info-stock {
-  font-size: 0.85rem;
   color: #9a8f89;
-  margin-top: 2px;
+  font-size: 0.85rem;
 }
 
 .restock-preview {
+  padding: 10px 14px;
   background-color: #f1facb;
   border: 1px dashed #c9beb3;
-  padding: 10px 14px;
-  border-radius: 10px;
-  font-size: 0.875rem;
+  border-radius: 14px;
   color: #1b1416;
+  font-size: 0.875rem;
 }
 
 .modal-footer {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
+  gap: 10px;
 }
 
 .btn-secondary {
   padding: 10px 18px;
-  background-color: #f1facb;
-  border: 1px solid #d0c6ba;
-  color: #1b1416;
-  border-radius: 10px;
+  background-color: transparent;
+  border: 1px solid #1e45fb;
+  border-radius: 999px;
+  color: #1e45fb;
   font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background-color: #1e45fb;
+  color: #cdf22b;
 }
 
 .btn-primary,
 .btn-danger-action {
   padding: 10px 20px;
   background-color: #1e45fb;
+  border: 1px solid #1e45fb;
+  border-radius: 999px;
   color: #cdf22b;
-  border: none;
-  border-radius: 10px;
   font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.875rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .btn-primary:hover:not(:disabled),
 .btn-danger-action:hover:not(:disabled) {
   background-color: #1736c9;
+  border-color: #1736c9;
 }
 
 .btn-primary:disabled,
-.btn-danger-action:disabled {
+.btn-danger-action:disabled,
+.btn-secondary:disabled {
   background-color: #9a8f89;
+  border-color: #9a8f89;
   color: #f8f5f0;
   cursor: not-allowed;
 }
 
 .deactivate-confirm-text {
-  font-size: 0.95rem;
-  color: #1b1416;
   margin: 0 0 12px;
-  line-height: 1.5;
+  color: #1b1416;
+  font-size: 0.95rem;
+  line-height: 1.55;
 }
 
 .deactivate-info-box {
+  padding: 12px;
   background-color: #f1facb;
   border: 1px solid #dfd6cb;
-  border-radius: 10px;
-  padding: 12px;
-  font-size: 0.825rem;
+  border-radius: 14px;
   color: #1b1416;
-  line-height: 1.45;
+  font-size: 0.825rem;
+  line-height: 1.5;
 }
 
-.font-bold { font-weight: 700; }
-.font-semibold { font-weight: 600; }
-.text-muted { color: #9a8f89; }
-.text-dark { color: #1b1416; }
-.text-price { color: #1b1416; }
-.text-maroon { color: #1e45fb; }
-.text-center { text-align: center; }
+.font-bold {
+  font-weight: 700;
+}
 
-@media (max-width: 800px) {
-  .create-form {
+.font-semibold {
+  font-weight: 600;
+}
+
+.text-muted {
+  color: #9a8f89;
+}
+
+.text-dark {
+  color: #1b1416;
+}
+
+.text-price {
+  color: #1b1416;
+}
+
+.text-maroon {
+  color: #1e45fb;
+}
+
+.text-center {
+  text-align: center;
+}
+
+/* Responsif Tablet */
+@media (max-width: 1020px) {
+  .manage-grid {
     grid-template-columns: 1fr;
   }
-  .invisible-label {
-    display: none;
+}
+
+/* Responsif HP */
+@media (max-width: 720px) {
+  .manage-layout {
+    padding: 20px 16px 40px;
+  }
+
+  .page-title {
+    font-size: 1.45rem;
+  }
+
+  .page-header {
+    align-items: flex-start;
+  }
+
+  .page-subtitle {
+    font-size: 0.85rem;
+  }
+
+  .header-actions {
+    width: 100%;
+  }
+
+  .btn-refresh {
+    width: 100%;
+  }
+
+  .form-card {
+    padding: 20px;
+  }
+
+  .list-heading {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 18px;
+  }
+
+  .search-box {
+    width: 100%;
+  }
+
+  .product-row {
+    grid-template-columns: 52px minmax(0, 1fr);
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .product-thumb {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+  }
+
+  .product-bottom {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .product-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .modal-card {
+    padding: 20px;
+  }
+
+  .modal-footer {
+    flex-direction: column-reverse;
+  }
+
+  .modal-footer .btn-secondary,
+  .modal-footer .btn-primary,
+  .modal-footer .btn-danger-action {
+    width: 100%;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .btn-refresh,
   .form-input,
+  .search-input-small,
+  .product-row,
   .btn-submit-product,
   .btn-action,
+  .btn-close-modal,
+  .btn-secondary,
   .btn-primary,
   .btn-danger-action {
     transition: none;
   }
 
   .spinning,
-  .spinner {
+  .spinner,
+  .modal-backdrop,
+  .modal-card {
     animation: none;
   }
 }

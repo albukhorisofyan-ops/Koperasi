@@ -300,7 +300,8 @@ onMounted(() => {
 <style scoped>
 .history-page {
   min-height: calc(100vh - 65px);
-  background-color: #f1facb;
+  /* Latar transparan agar tema global dan dekorasi admin terlihat. */
+  background-color: transparent;
   color: #1b1416;
   font-family: 'Playfair Display', Georgia, serif;
 }
@@ -335,14 +336,16 @@ onMounted(() => {
   font-family: 'Playfair Display', Georgia, serif;
   font-size: 1.65rem;
   font-weight: 700;
-  color: #1e45fb;
+  color: var(--header-text);
+  transition: color 300ms ease;
 }
 
 .page-subtitle {
   margin: 6px 0 0;
-  color: #9a8f89;
+  color: color-mix(in srgb, var(--header-text) 78%, transparent);
   font-size: 0.9rem;
   line-height: 1.45;
+  transition: color 300ms ease;
 }
 
 .header-actions {
@@ -358,10 +361,10 @@ onMounted(() => {
   justify-content: center;
   gap: 7px;
   padding: 9px 16px;
-  background-color: transparent;
-  border: 1px solid #1e45fb;
+  background-color: #f8f5f0;
+  border: 1px solid #d8cfc4;
   border-radius: 999px;
-  color: #1e45fb;
+  color: #1b1416;
   font-family: 'Playfair Display', Georgia, serif;
   font-size: 0.875rem;
   font-weight: 600;
@@ -370,8 +373,8 @@ onMounted(() => {
 }
 
 .btn-refresh:hover:not(:disabled) {
-  background-color: #1e45fb;
-  color: #cdf22b;
+  border-color: #1e45fb;
+  color: #1e45fb;
 }
 
 .btn-refresh:disabled {

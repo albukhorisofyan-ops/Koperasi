@@ -1,13 +1,20 @@
 <script setup>
+import { computed } from 'vue'
 import { RouterView, RouterLink, useRoute, useRouter } from 'vue-router'
 import '@fontsource/caprasimo/400.css'
 import '@fontsource/playfair-display/400.css'
 import '@fontsource/playfair-display/600.css'
 import '@fontsource/playfair-display/700.css'
 import { logout } from '@/api/auth'
+import AdminBackdrop from '@/components/AdminBackdrop.vue'
+import ThemeSwitcher from '@/components/ThemeSwitcher.vue'
+import { useTheme } from '@/composables/useTheme'
 
+const { activeTheme } = useTheme()
 const route = useRoute()
 const router = useRouter()
+
+const showAdminChrome = computed(() => !['login', 'catalog'].includes(route.name))
 
 async function handleLogout() {
   await logout()
@@ -16,18 +23,27 @@ async function handleLogout() {
 </script>
 
 <template>
-  <div class="app-layout">
-    <header v-if="!['login', 'catalog'].includes(route.name)" class="app-header">
+  <div class="app-layout" :data-theme="activeTheme">
+    <AdminBackdrop v-if="showAdminChrome" />
+
+    <header v-if="showAdminChrome" class="app-header">
       <div class="header-content">
         <div class="brand">
           <span class="brand-name">KOPERASI</span>
         </div>
-        <nav class="nav-links" aria-label="Navigasi utama">
-          <RouterLink to="/" class="nav-link" active-class="active">Kasir</RouterLink>
-          <RouterLink to="/products" class="nav-link" active-class="active">Kelola Barang</RouterLink>
-          <RouterLink to="/transactions" class="nav-link" active-class="active">Riwayat Transaksi</RouterLink>
-          <button type="button" class="logout-btn" @click="handleLogout">Keluar</button>
-        </nav>
+
+        <div class="header-actions">
+          <nav class="nav-links" aria-label="Navigasi utama">
+            <RouterLink to="/" class="nav-link" exact-active-class="active">Kasir</RouterLink>
+            <RouterLink to="/products" class="nav-link" active-class="active">Kelola Barang</RouterLink>
+            <RouterLink to="/transactions" class="nav-link" active-class="active">Riwayat Transaksi</RouterLink>
+          </nav>
+
+          <div class="header-tools">
+            <ThemeSwitcher />
+            <button type="button" class="logout-btn" @click="handleLogout">Keluar</button>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -42,7 +58,7 @@ async function handleLogout() {
 body {
   margin: 0;
   padding: 0;
-  background-color: #f1facb;
+  background-color: #f8f5f0;
   color: #1b1416;
   font-family: 'Playfair Display', Georgia, serif;
   -webkit-font-smoothing: antialiased;
@@ -51,107 +67,163 @@ body {
 
 <style scoped>
 .app-layout {
+  position: relative;
+  isolation: isolate;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: #f1facb;
+  background-color: var(--page-bg);
+  color: var(--ink);
+  font-family: 'Playfair Display', Georgia, serif;
+  transition: background-color 300ms ease;
 }
 
 .app-header {
-  background-color: #f8f5f0;
-  border-bottom: 1px solid #dfd6cb;
-  position: sticky;
-  top: 0;
-  z-index: 20;
+  position: relative;
+  z-index: 2;
+  background: transparent;
 }
 
 .header-content {
   max-width: 1240px;
   margin: 0 auto;
-  padding: 12px 20px;
-  min-height: 64px;
+  padding: clamp(20px, 3vw, 32px) 20px 14px;
   box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 24px;
 }
 
 .brand {
   display: flex;
   align-items: center;
+  min-width: 0;
 }
 
 .brand-name {
-  font-family: 'Caprasimo', 'Playfair Display', Georgia, serif;
-  font-size: 1.55rem;
-  font-weight: 400;
-  letter-spacing: 0.02em;
-  color: #1e45fb;
+  color: var(--header-text);
+  font-family: var(--font-display);
+  font-size: clamp(1.7rem, 3vw, 2.15rem);
+  font-weight: 700;
   line-height: 1;
+  letter-spacing: -0.01em;
+  transition: color 300ms ease;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: clamp(16px, 2vw, 28px);
+  flex: 1;
 }
 
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: clamp(16px, 2vw, 26px);
   flex-wrap: wrap;
 }
 
 .nav-link {
-  text-decoration: none;
-  color: #9a8f89;
+  padding: 4px 0;
+  color: var(--header-text);
+  opacity: 0.78;
   font-family: 'Playfair Display', Georgia, serif;
   font-size: 0.9rem;
   font-weight: 600;
-  padding: 4px 2px;
-  transition: color 0.2s ease, font-size 0.2s ease;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    opacity 200ms ease,
+    color 300ms ease,
+    font-size 200ms ease;
 }
 
 .nav-link:hover {
-  color: #1e45fb;
+  opacity: 1;
 }
 
 .nav-link.active {
-  color: #1b1416;
-  font-size: 1.08rem;
+  opacity: 1;
+  font-size: 1.1rem;
   font-weight: 700;
 }
 
+.header-tools {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 0 auto;
+}
+
 .logout-btn {
-  border: 1px solid #1e45fb;
-  background-color: #1e45fb;
-  color: #cdf22b;
+  padding: 9px 18px;
+  border: 2px solid #1b1416;
+  border-radius: 999px;
+  background-color: var(--accent);
+  color: var(--on-accent);
   font-family: 'Playfair Display', Georgia, serif;
   font-size: 0.875rem;
-  font-weight: 600;
-  padding: 7px 16px;
-  border-radius: 999px;
+  font-weight: 700;
+  line-height: 1.2;
   cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  transition:
+    background-color 300ms ease,
+    color 300ms ease,
+    filter 180ms ease;
 }
 
 .logout-btn:hover {
-  background-color: #1736c9;
-  border-color: #1736c9;
+  filter: brightness(0.95);
+}
+
+.logout-btn:focus-visible {
+  outline: 2px solid var(--header-text);
+  outline-offset: 3px;
 }
 
 .app-main {
+  position: relative;
+  z-index: 1;
   flex: 1;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 900px) {
+  .header-content {
+    flex-wrap: wrap;
+    gap: 14px 24px;
+  }
+
+  .header-actions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 760px) {
   .header-content {
     flex-direction: column;
     align-items: flex-start;
-    gap: 10px;
-    padding: 12px 16px;
+    gap: 14px;
+    padding: 18px 16px 8px;
+  }
+
+  .brand-name {
+    font-size: 1.65rem;
+  }
+
+  .header-actions {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
   }
 
   .nav-links {
     width: 100%;
-    gap: 14px;
     justify-content: space-between;
+    gap: 10px;
   }
 
   .nav-link {
@@ -159,11 +231,17 @@ body {
   }
 
   .nav-link.active {
-    font-size: 0.98rem;
+    font-size: 1rem;
+  }
+
+  .header-tools {
+    justify-content: flex-end;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .app-layout,
+  .brand-name,
   .nav-link,
   .logout-btn {
     transition: none;

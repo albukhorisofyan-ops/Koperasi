@@ -524,7 +524,8 @@ onMounted(() => {
 <style scoped>
 .cashier-page {
   min-height: calc(100vh - 65px);
-  background-color: #f1facb;
+  /* Latar transparan agar tema global dan dekorasi admin terlihat. */
+  background-color: transparent;
   color: #1b1416;
   font-family: 'Playfair Display', Georgia, serif;
 }
@@ -563,7 +564,8 @@ onMounted(() => {
   font-family: 'Playfair Display', Georgia, serif;
   font-size: 1.45rem;
   font-weight: 700;
-  color: #1e45fb;
+  color: var(--header-text);
+  transition: color 300ms ease;
 }
 
 .category-chips {

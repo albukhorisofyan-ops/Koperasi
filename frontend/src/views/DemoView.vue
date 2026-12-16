@@ -323,31 +323,36 @@ const formatMs = (value) => `${Number(value || 0).toFixed(2)} ms`
 .page-title {
   font-size: 1.6rem;
   font-weight: 700;
-  color: #1e45fb;
+  color: var(--header-text);
   margin: 0;
+  transition: color 300ms ease;
 }
 
 .page-subtitle {
   font-size: 0.9rem;
-  color: #9a8f89;
+  color: color-mix(in srgb, var(--header-text) 78%, transparent);
   margin: 4px 0 0;
+  transition: color 300ms ease;
 }
 
 .btn-run {
   padding: 11px 20px;
-  background-color: #1e45fb;
-  color: #cdf22b;
+  background-color: var(--accent);
+  color: var(--on-accent);
   border: none;
   border-radius: 999px;
   font-family: 'Playfair Display', Georgia, serif;
   font-size: 0.925rem;
   font-weight: 700;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition:
+    background-color 300ms ease,
+    color 300ms ease,
+    filter 0.15s ease;
 }
 
 .btn-run:hover:not(:disabled) {
-  background-color: #1736c9;
+  filter: brightness(0.95);
 }
 
 .btn-run:disabled {

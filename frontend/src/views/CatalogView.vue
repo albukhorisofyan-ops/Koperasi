@@ -1,12 +1,82 @@
 <script setup>
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import '@fontsource/caprasimo/400.css'
+import '@fontsource/permanent-marker/400.css'
 import '@fontsource/playfair-display/400.css'
 import '@fontsource/playfair-display/600.css'
 import '@fontsource/playfair-display/700.css'
 import { apiClient } from '@/api/client'
 import { CATEGORIES, resolveProductCategory } from '@/data/productCategories'
 import ProductImage from '@/utils/productImage'
+
+const THEME_STORAGE_KEY = 'koperasi.catalog.theme'
+const THEMES = [
+  {
+    id: 'biru-lime',
+    name: 'Biru Lime',
+    swatches: ['#1E45FB', '#CDF22B', '#F1FACB'],
+  },
+  {
+    id: 'marun-krem',
+    name: 'Marun Krem',
+    swatches: ['#6E1F2F', '#EDE6DD', '#EDE6DD'],
+  },
+  {
+    id: 'aegean-scarlet',
+    name: 'Aegean Scarlet',
+    swatches: ['#1664B0', '#D21624', '#EFE8DE'],
+  },
+
+  {
+    id: 'abu-slate',
+    name: 'Abu Slate',
+    swatches: ['#C4C4C4', '#7A86A8', '#EDEDED'],
+  },
+]
+
+function readStoredTheme() {
+  try {
+    const stored = window.localStorage.getItem(THEME_STORAGE_KEY)
+    return THEMES.some((theme) => theme.id === stored) ? stored : 'biru-lime'
+  } catch {
+    return 'biru-lime'
+  }
+}
+
+const activeTheme = ref(readStoredTheme())
+const themePanelOpen = ref(false)
+const themeControls = ref(null)
+const themeTrigger = ref(null)
+
+function toggleThemePanel() {
+  themePanelOpen.value = !themePanelOpen.value
+}
+
+function selectTheme(theme) {
+  activeTheme.value = theme.id
+  themePanelOpen.value = false
+
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, theme.id)
+  } catch {
+    // localStorage bisa tidak tersedia; tema tetap berlaku di halaman ini.
+  }
+}
+
+function handleOutsidePointer(event) {
+  if (!themePanelOpen.value) return
+
+  if (themeControls.value && !themeControls.value.contains(event.target)) {
+    themePanelOpen.value = false
+  }
+}
+
+function handleEscape(event) {
+  if (event.key !== 'Escape' || !themePanelOpen.value) return
+
+  themePanelOpen.value = false
+  themeTrigger.value?.focus()
+}
 
 const products = ref([])
 const search = ref('')
@@ -59,12 +129,16 @@ function selectCategory(category) {
 onMounted(() => {
   preloadHeroes()
   loadProducts()
+  document.addEventListener('pointerdown', handleOutsidePointer)
+  document.addEventListener('keydown', handleEscape)
   // Perbarui stok otomatis tiap 30 detik.
   timer = setInterval(loadProducts, 30000)
 })
 
 onUnmounted(() => {
   if (timer) clearInterval(timer)
+  document.removeEventListener('pointerdown', handleOutsidePointer)
+  document.removeEventListener('keydown', handleEscape)
 })
 
 const categorizedProducts = computed(() =>
@@ -92,8 +166,100 @@ function formatRupiah(value) {
 </script>
 
 <template>
-  <div class="catalog-page">
+  <div class="catalog-page" :data-theme="activeTheme">
+    <div ref="themeControls" class="theme-controls">
+      <button
+        ref="themeTrigger"
+        type="button"
+        class="theme-toggle"
+        aria-label="Pengaturan warna"
+        aria-haspopup="dialog"
+        aria-controls="catalog-theme-panel"
+        :aria-expanded="themePanelOpen"
+        @click="toggleThemePanel"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="3" />
+          <path
+            d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"
+          />
+        </svg>
+      </button>
+
+      <Transition name="theme-pop">
+        <div
+          v-if="themePanelOpen"
+          id="catalog-theme-panel"
+          class="theme-panel"
+          role="dialog"
+          aria-label="Pengaturan warna"
+        >
+          <p class="theme-panel-title">Warna Halaman</p>
+          <div class="theme-options">
+            <button
+              v-for="theme in THEMES"
+              :key="theme.id"
+              type="button"
+              class="theme-option"
+              :class="{ active: activeTheme === theme.id }"
+              :aria-pressed="activeTheme === theme.id"
+              @click="selectTheme(theme)"
+            >
+              <span class="theme-swatches" aria-hidden="true">
+                <span
+                  v-for="(color, swatchIndex) in theme.swatches"
+                  :key="`${theme.id}-${swatchIndex}`"
+                  class="theme-swatch"
+                  :style="{ backgroundColor: color }"
+                ></span>
+              </span>
+              <span class="theme-name">{{ theme.name }}</span>
+              <svg
+                v-if="activeTheme === theme.id"
+                class="theme-check"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="m5 12 4.5 4.5L19 7" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </Transition>
+    </div>
+
     <section class="hero">
+      <div class="hero-decor" aria-hidden="true">
+        <svg class="starburst starburst--left" viewBox="0 0 100 100">
+          <polygon
+            points="50.00,2.00 55.12,27.58 70.83,6.75 64.34,32.02 87.53,20.07 70.72,40.02 96.80,39.32 73.00,50.00 96.80,60.68 70.72,59.98 87.53,79.93 64.34,67.98 70.83,93.25 55.12,72.42 50.00,98.00 44.88,72.42 29.17,93.25 35.66,67.98 12.47,79.93 29.28,59.98 3.20,60.68 27.00,50.00 3.20,39.32 29.28,40.02 12.47,20.07 35.66,32.02 29.17,6.75 44.88,27.58"
+          />
+        </svg>
+        <svg class="starburst starburst--top" viewBox="0 0 100 100">
+          <polygon
+            points="50.00,2.00 55.12,27.58 70.83,6.75 64.34,32.02 87.53,20.07 70.72,40.02 96.80,39.32 73.00,50.00 96.80,60.68 70.72,59.98 87.53,79.93 64.34,67.98 70.83,93.25 55.12,72.42 50.00,98.00 44.88,72.42 29.17,93.25 35.66,67.98 12.47,79.93 29.28,59.98 3.20,60.68 27.00,50.00 3.20,39.32 29.28,40.02 12.47,20.07 35.66,32.02 29.17,6.75 44.88,27.58"
+          />
+        </svg>
+        <svg class="starburst starburst--right" viewBox="0 0 100 100">
+          <polygon
+            points="50.00,2.00 55.12,27.58 70.83,6.75 64.34,32.02 87.53,20.07 70.72,40.02 96.80,39.32 73.00,50.00 96.80,60.68 70.72,59.98 87.53,79.93 64.34,67.98 70.83,93.25 55.12,72.42 50.00,98.00 44.88,72.42 29.17,93.25 35.66,67.98 12.47,79.93 29.28,59.98 3.20,60.68 27.00,50.00 3.20,39.32 29.28,40.02 12.47,20.07 35.66,32.02 29.17,6.75 44.88,27.58"
+          />
+        </svg>
+      </div>
+
       <h1 class="hero-title">KOPERASI</h1>
 
       <Transition name="hero" mode="out-in">
@@ -111,101 +277,253 @@ function formatRupiah(value) {
       </Transition>
     </section>
 
-    <main class="catalog-main">
-      <aside class="category-sidebar">
-        <h2 class="section-title">Kategori</h2>
-        <nav class="category-list" aria-label="Kategori produk">
-          <button
-            v-for="category in CATEGORIES"
-            :key="category.slug"
-            type="button"
-            class="category-button"
-            :class="{ active: activeCategory.slug === category.slug }"
-            :aria-pressed="activeCategory.slug === category.slug"
-            @click="selectCategory(category)"
-          >
-            {{ category.label }}
-          </button>
-        </nav>
-      </aside>
+    <main class="catalog-card">
+      <header class="catalog-header">
+        <h2 class="catalog-title">Katalog</h2>
 
-      <section class="catalog-content">
         <div class="catalog-toolbar">
-          <input
-            v-model="search"
-            type="search"
-            class="search"
-            placeholder="Cari nama barang..."
-            aria-label="Cari nama barang"
-          />
+          <div class="search-field">
+            <svg
+              class="search-icon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="m16 16 4 4" />
+            </svg>
+            <input
+              v-model="search"
+              type="search"
+              class="search"
+              placeholder="Cari nama barang..."
+              aria-label="Cari nama barang"
+            />
+          </div>
         </div>
+      </header>
 
-        <p v-if="loading" class="info">Memuat...</p>
-        <p v-else-if="errorMessage" class="error">{{ errorMessage }}</p>
-        <p v-else-if="filtered.length === 0" class="info">Barang tidak ditemukan.</p>
+      <div class="catalog-body">
+        <aside class="category-sidebar">
+          <h3 class="section-title">Kategori</h3>
+          <nav class="category-list" aria-label="Kategori produk">
+            <button
+              v-for="category in CATEGORIES"
+              :key="category.slug"
+              type="button"
+              class="category-button"
+              :class="{ active: activeCategory.slug === category.slug }"
+              :aria-pressed="activeCategory.slug === category.slug"
+              @click="selectCategory(category)"
+            >
+              <svg
+                class="category-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <template v-if="category.slug === 'semua-produk'">
+                  <rect x="3.5" y="3.5" width="7" height="7" rx="1.6" />
+                  <rect x="13.5" y="3.5" width="7" height="7" rx="1.6" />
+                  <rect x="3.5" y="13.5" width="7" height="7" rx="1.6" />
+                  <rect x="13.5" y="13.5" width="7" height="7" rx="1.6" />
+                </template>
+                <template v-else-if="category.slug === 'alat-belajar'">
+                  <path d="M12 6.5C10.5 5 8.6 4.5 5 4.5v13c3.6 0 5.5.5 7 2 1.5-1.5 3.4-2 7-2v-13c-3.6 0-5.5.5-7 2Z" />
+                  <path d="M12 6.5v13" />
+                </template>
+                <template v-else-if="category.slug === 'minuman'">
+                  <path d="M6 8h12l-1.3 10.2a2 2 0 0 1-2 1.8H9.3a2 2 0 0 1-2-1.8L6 8Z" />
+                  <path d="m14 8 2.4-4.5" />
+                  <path d="M8 12h8" />
+                </template>
+                <template v-else-if="category.slug === 'makanan'">
+                  <path d="M4 11a8 8 0 0 0 16 0" />
+                  <path d="M3 11h18" />
+                  <path d="M8 7.5c0-1 .8-1.5.8-2.5" />
+                  <path d="M12 7c0-1.2 1-1.5 1-2.8" />
+                  <path d="M16 7.5c0-1 .8-1.5.8-2.5" />
+                </template>
+                <template v-else>
+                  <path d="m14 4 6 6-2.5 2.5-6-6L14 4Z" />
+                  <path d="M11 9 4 16l4 4 7-7" />
+                </template>
+              </svg>
+              <span>{{ category.label }}</span>
+            </button>
+          </nav>
+        </aside>
 
-        <TransitionGroup v-else tag="div" name="cards" class="product-grid">
-          <article
-            v-for="(product, index) in filtered"
-            :key="`${activeHeroSlug}-${product.id}`"
-            class="product-card"
-            :style="{ '--i': index }"
-          >
-            <ProductImage :name="product.name" :image-url="product.image_url" />
-            <div class="card-caption">
-              <h2 class="product-name">{{ product.name }}</h2>
-              <p class="product-price">{{ formatRupiah(product.price) }}</p>
-            </div>
-          </article>
-        </TransitionGroup>
-      </section>
+        <section class="catalog-content">
+          <p v-if="loading" class="info">Memuat...</p>
+          <p v-else-if="errorMessage" class="error">{{ errorMessage }}</p>
+          <p v-else-if="filtered.length === 0" class="info">Barang tidak ditemukan.</p>
+
+          <TransitionGroup v-else tag="div" name="cards" class="product-grid">
+            <article
+              v-for="(product, index) in filtered"
+              :key="`${activeHeroSlug}-${product.id}`"
+              class="product-card"
+              :style="{ '--i': index }"
+            >
+              <ProductImage :name="product.name" :image-url="product.image_url" />
+              <div class="card-caption">
+                <h2 class="product-name">{{ product.name }}</h2>
+                <p class="product-price">{{ formatRupiah(product.price) }}</p>
+              </div>
+            </article>
+          </TransitionGroup>
+        </section>
+      </div>
     </main>
   </div>
 </template>
 
 <style scoped>
 .catalog-page {
+  --hero-bg: #1e45fb;
+  --accent: #cdf22b;
+  --tint: #f1facb;
+  --on-primary: #cdf22b;
+  --hero-surface: var(--hero-bg);
+  --title-color: #ffffff;
+  --overlap: 60px;
+  position: relative;
   min-height: 100vh;
-  background: #f8f5f0;
+  background-color: #f8f5f0;
   color: #1b1416;
   font-family: 'Playfair Display', Georgia, serif;
+} 
+
+.catalog-page[data-theme='marun-krem'] {
+  --hero-bg: #6e1f2f;
+  --accent: #ede6dd;
+  --tint: #ede6dd;
+  --on-primary: #f8f5f0;
+}
+
+.catalog-page[data-theme='aegean-scarlet'] {
+  --hero-bg: #1664b0;
+  --accent: #d21624;
+  --tint: #efe8de;
+  --on-primary: #ffffff;
+}
+
+.catalog-page[data-theme='abu-slate'] {
+  --hero-surface: #c4c4c4;
+  --hero-bg: #6f7ba0;
+  --accent: #7a86a8;
+  --tint: #ededed;
+  --on-primary: #ffffff;
+  --title-color: #1b1416;
 }
 
 /* Hero */
 .hero {
   position: relative;
-  min-height: clamp(280px, 38vw, 380px);
-  padding: 36px 20px 150px;
+  min-height: calc(clamp(360px, 44vw, 500px) + var(--overlap));
+  padding: clamp(88px, 11vw, 128px) 20px 96px;
   box-sizing: border-box;
-  background: #ede6dd;
+  background-color: var(--hero-surface);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
   overflow: hidden;
+  transition: background-color 300ms ease;
+}
+
+.hero-decor {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.starburst {
+  position: absolute;
+  display: block;
+  transform-origin: center;
+  animation: starburst-spin 80s linear infinite;
+  will-change: transform;
+}
+
+.starburst polygon {
+  fill: var(--accent);
+  stroke: #1b1416;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.starburst--left {
+  --s: clamp(104px, 18vw, 250px);
+  width: var(--s);
+  height: var(--s);
+  left: calc(23% - var(--s) / 2);
+  top: calc(30% - var(--s) / 2);
+  animation-duration: 86s;
+}
+
+.starburst--top {
+  --s: clamp(70px, 12vw, 170px);
+  width: var(--s);
+  height: var(--s);
+  left: calc(61.5% - var(--s) / 2);
+  top: calc(var(--s) * -0.22);
+  animation-duration: 64s;
+  animation-direction: reverse;
+}
+
+.starburst--right {
+  --s: clamp(70px, 12vw, 170px);
+  width: var(--s);
+  height: var(--s);
+  right: calc(var(--s) * -0.1);
+  top: calc(60% - var(--s) / 2);
+  animation-duration: 96s;
+}
+
+@keyframes starburst-spin {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .hero-title {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   margin: 0;
-  color: #6e1f2f;
-  font-family: 'Caprasimo', 'Playfair Display', Georgia, serif;
-  font-size: clamp(2.5rem, 6vw, 5rem);
+  color: var(--title-color);
+  font-family: 'Permanent Marker', 'Caprasimo', 'Playfair Display', cursive;
+  font-size: clamp(3.4rem, 11.5vw, 8.4rem);
   font-weight: 400;
-  line-height: 0.9;
-  letter-spacing: 0.015em;
+  line-height: 0.88;
+  letter-spacing: 0.01em;
   text-align: center;
-  transform: translateY(-8%);
+  text-shadow: 0 4px 0 rgba(27, 20, 22, 0.18);
+  transform: rotate(-2deg);
 }
 
 .hero-image {
   position: absolute;
   left: 50%;
-  bottom: 0;
+  bottom: calc(var(--overlap) - 1px);
   z-index: 2;
   width: auto;
-  height: clamp(130px, 23vw, 230px);
-  max-width: min(78%, 620px);
+  height: clamp(170px, 27vw, 300px);
+  max-width: min(76%, 620px);
   object-fit: contain;
   object-position: bottom center;
   transform: translate(-50%, 0);
@@ -235,16 +553,229 @@ function formatRupiah(value) {
   transform: translate(-50%, 100%);
 }
 
-/* Layout */
-.catalog-main {
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 44px 24px 72px;
-  box-sizing: border-box;
+/* Pengaturan warna */
+.theme-controls {
+  position: absolute;
+  top: clamp(16px, 3vw, 26px);
+  left: clamp(16px, 3vw, 26px);
+  z-index: 30;
+}
+
+.theme-toggle {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--on-primary) 58%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--hero-bg) 68%, #1b1416);
+  color: var(--on-primary);
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
-  gap: 44px;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(27, 20, 22, 0.22);
+  transition:
+    background-color 300ms ease,
+    color 300ms ease,
+    border-color 300ms ease,
+    transform 180ms ease;
+}
+
+.theme-toggle:hover {
+  transform: translateY(-1px);
+}
+
+.theme-toggle svg {
+  width: 21px;
+  height: 21px;
+}
+
+.theme-panel {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 0;
+  width: min(264px, calc(100vw - 32px));
+  padding: 14px;
+  box-sizing: border-box;
+  border: 1px solid #ded5ca;
+  border-radius: 16px;
+  background: #f8f5f0;
+  box-shadow: 0 20px 44px rgba(27, 20, 22, 0.22);
+}
+
+.theme-panel-title {
+  margin: 0 0 9px;
+  color: #9a8f89;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+.theme-options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.theme-option {
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #1b1416;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 300ms ease,
+    color 300ms ease;
+}
+
+.theme-option:hover {
+  background: #f1ece5;
+}
+
+.theme-option.active {
+  background: var(--tint);
+}
+
+.theme-swatches {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+}
+
+.theme-swatch {
+  width: 15px;
+  height: 15px;
+  margin-left: -4px;
+  border: 1px solid rgba(27, 20, 22, 0.28);
+  border-radius: 50%;
+}
+
+.theme-swatch:first-child {
+  margin-left: 0;
+}
+
+.theme-name {
+  flex: 1;
+}
+
+.theme-check {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  color: var(--hero-bg);
+  transition: color 300ms ease;
+}
+
+.theme-pop-enter-active,
+.theme-pop-leave-active {
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.theme-pop-enter-from,
+.theme-pop-leave-to {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.98);
+}
+
+/* Kartu katalog */
+.catalog-card {
+  position: relative;
+  z-index: 3;
+  width: calc(100% - 32px);
+  max-width: 1100px;
+  margin: calc(var(--overlap) * -1) auto 0;
+  padding: clamp(26px, 4vw, 46px);
+  box-sizing: border-box;
+  border-radius: 28px 28px 0 0;
+  background: #f8f5f0;
+}
+
+.catalog-header {
+  margin-bottom: clamp(22px, 3vw, 34px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 22px;
+}
+
+.catalog-title {
+  margin: 0;
+  color: #1b1416;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: clamp(2.1rem, 4vw, 3.3rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.catalog-toolbar {
+  flex: 0 1 320px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.search-field {
+  position: relative;
+  width: min(100%, 320px);
+}
+
+.search-icon {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  width: 18px;
+  height: 18px;
+  color: #ffffff;
+  opacity: 0.86;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.search {
+  width: 100%;
+  padding: 12px 20px 12px 44px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background-color: var(--hero-bg);
+  color: #ffffff;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.92rem;
+  outline: none;
+  transition:
+    background-color 300ms ease,
+    color 300ms ease,
+    border-color 300ms ease,
+    box-shadow 300ms ease;
+}
+
+.search::placeholder {
+  color: #ffffff;
+  opacity: 0.82;
+}
+
+.search:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
+/* Kategori dan kisi barang */
+.catalog-body {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: clamp(28px, 4vw, 46px);
   align-items: start;
 }
 
@@ -254,85 +785,74 @@ function formatRupiah(value) {
 }
 
 .section-title {
-  margin: 0 0 18px;
-  color: #1b1416;
+  margin: 0 0 14px;
+  color: #9a8f89;
   font-family: 'Playfair Display', Georgia, serif;
-  font-size: 1.45rem;
+  font-size: 0.7rem;
   font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
 }
 
 .category-list {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 5px;
 }
 
 .category-button {
-  padding: 10px 14px;
+  width: 100%;
+  padding: 11px 13px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: #1b1416;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   font-family: 'Playfair Display', Georgia, serif;
-  font-size: 1rem;
+  font-size: 0.96rem;
   font-weight: 600;
+  line-height: 1.2;
   text-align: left;
   cursor: pointer;
+  transition:
+    background-color 300ms ease,
+    color 300ms ease;
+}
+
+.category-icon {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
 }
 
 .category-button:hover {
-  background: #ede6dd;
-  color: #6e1f2f;
+  background: var(--tint);
+  color: var(--hero-bg);
 }
 
-.category-button.active {
-  background: #6e1f2f;
-  color: #f8f5f0;
+.category-button.active,
+.category-button.active:hover {
+  background: var(--hero-bg);
+  color: var(--on-primary);
 }
 
 .catalog-content {
   min-width: 0;
 }
 
-.catalog-toolbar {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 24px;
-}
-
-.search {
-  width: min(100%, 260px);
-  padding: 7px 0;
-  border: 0;
-  border-bottom: 1px solid #9a8f89;
-  border-radius: 0;
-  background: transparent;
-  color: #1b1416;
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: 0.95rem;
-  outline: none;
-}
-
-.search::placeholder {
-  color: #9a8f89;
-}
-
-.search:focus {
-  border-bottom-color: #6e1f2f;
-}
-
-/* Product grid */
 .product-grid {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 30px 20px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 30px 24px;
 }
 
 .product-card {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 11px;
   min-width: 0;
 }
 
@@ -341,33 +861,40 @@ function formatRupiah(value) {
   aspect-ratio: 1 / 1;
   margin: 0;
   border: 0;
-  border-radius: 16px;
-  background: #ede6dd;
+  border-radius: 18px;
+  background: var(--tint);
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  transition:
+    transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 300ms ease,
+    background-color 300ms ease;
 }
 
 .product-card .product-image :deep(.product-image-file) {
   width: 100%;
   height: 100%;
-  padding: 14px;
+  padding: 13px;
   box-sizing: border-box;
   object-fit: contain;
   display: block;
+  transition: transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+
 .product-card .product-image :deep(.product-image-placeholder) {
   width: 64px;
   height: 64px;
   border-radius: 50%;
   background: #f8f5f0;
-  color: #6e1f2f;
+  color: var(--hero-bg);
   font-size: 1.5rem;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: color 300ms ease;
 }
 
 .card-caption {
@@ -376,57 +903,36 @@ function formatRupiah(value) {
   gap: 3px;
 }
 
-@media (hover: hover) {
-  .product-card .product-image {
-    transition:
-      transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
-      box-shadow 300ms ease;
-  }
-
-  .product-card .product-image :deep(.product-image-file) {
-    transition: transform 400ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
-
-  .product-card:hover .product-image {
-    transform: translateY(-6px);
-    box-shadow: 0 14px 28px rgba(110, 31, 47, 0.18);
-  }
-
-  .product-card:hover .product-image :deep(.product-image-file) {
-    transform: scale(1.1);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .product-card .product-image,
-  .product-card .product-image :deep(.product-image-file) {
-    transition: none;
-  }
-
-  .product-card:hover .product-image,
-  .product-card:hover .product-image :deep(.product-image-file) {
-    transform: none;
-  }
-}
-
 .product-name {
   margin: 0;
   color: #1b1416;
   font-family: 'Playfair Display', Georgia, serif;
   font-size: 1rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.25;
-}
-
-.product-card:hover .product-name {
-  color: #6e1f2f;
+  transition: color 300ms ease;
 }
 
 .product-price {
   margin: 0;
   color: #9a8f89;
-  font-size: 0.85rem;
+  font-size: 0.86rem;
   font-weight: 500;
+}
+
+@media (hover: hover) {
+  .product-card:hover .product-image {
+    transform: translateY(-6px);
+    box-shadow: 0 14px 26px rgba(27, 20, 22, 0.16);
+  }
+
+  .product-card:hover .product-image :deep(.product-image-file) {
+    transform: scale(1.08);
+  }
+
+  .product-card:hover .product-name {
+    color: var(--hero-bg);
+  }
 }
 
 /* Kartu tenggelam lalu naik saat kategori berganti. */
@@ -440,7 +946,7 @@ function formatRupiah(value) {
 
 .cards-leave-active {
   position: absolute;
-  width: calc((100% - 60px) / 4);
+  width: calc((100% - 48px) / 3);
   transition:
     transform 300ms ease-in,
     opacity 300ms ease-in,
@@ -458,7 +964,7 @@ function formatRupiah(value) {
   transition: transform 300ms ease;
 }
 
-/* States */
+/* Keadaan memuat, galat, dan kosong */
 .info {
   margin: 0;
   color: #9a8f89;
@@ -468,48 +974,80 @@ function formatRupiah(value) {
 .error {
   margin: 0;
   padding: 12px 16px;
-  border: 1px solid #d8b4bc;
+  border: 1px solid #d8cfc5;
   border-radius: 10px;
-  background: #f5e9ec;
-  color: #6e1f2f;
+  background: var(--tint);
+  color: #1b1416;
   font-size: 0.9rem;
+  transition: background-color 300ms ease;
 }
 
-/* Tablet */
-@media (max-width: 1024px) {
-  .catalog-main {
+/* Layar sedang */
+@media (max-width: 900px) {
+  .catalog-body {
     grid-template-columns: 170px minmax(0, 1fr);
-    gap: 32px;
+    gap: 24px;
   }
 
   .product-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 26px 18px;
   }
 
   .cards-leave-active {
-    width: calc((100% - 40px) / 3);
+    width: calc((100% - 18px) / 2);
   }
 }
 
 /* HP: kategori jadi chip horizontal, grid 2 kolom. */
 @media (max-width: 760px) {
   .hero {
-    min-height: 250px;
-    padding: 28px 16px 62px;
+    min-height: calc(318px + var(--overlap));
+    padding: 76px 16px 72px;
   }
 
   .hero-title {
-    font-size: clamp(1.05rem, 5.5vw, 4rem);
+    font-size: clamp(2.7rem, 13vw, 5rem);
   }
 
   .hero-image {
-    height: clamp(110px, 30vw, 165px);
+    height: clamp(140px, 38vw, 205px);
+    max-width: 84%;
   }
 
-  .catalog-main {
+  .theme-toggle {
+    width: 42px;
+    height: 42px;
+  }
+
+  .catalog-card {
+    width: calc(100% - 20px);
+    margin-top: calc(var(--overlap) * -1);
+    padding: 24px 16px 46px;
+  }
+
+  .catalog-header {
+    margin-bottom: 22px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .catalog-title {
+    font-size: 2.1rem;
+  }
+
+  .catalog-toolbar {
+    flex-basis: auto;
+  }
+
+  .search-field {
+    width: 100%;
+  }
+
+  .catalog-body {
     grid-template-columns: 1fr;
-    gap: 20px;
-    padding: 24px 16px 48px;
+    gap: 18px;
   }
 
   .category-sidebar {
@@ -518,15 +1056,14 @@ function formatRupiah(value) {
   }
 
   .section-title {
-    margin-bottom: 10px;
-    font-size: 1.15rem;
+    margin-bottom: 8px;
   }
 
   .category-list {
     flex-direction: row;
     gap: 8px;
+    padding: 2px 0 6px;
     overflow-x: auto;
-    padding-bottom: 4px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
   }
@@ -536,20 +1073,21 @@ function formatRupiah(value) {
   }
 
   .category-button {
+    width: auto;
     flex: 0 0 auto;
-    padding: 8px 15px;
+    padding: 9px 14px;
     border: 1px solid #d8cfc5;
     font-size: 0.9rem;
     white-space: nowrap;
   }
 
-  .catalog-toolbar {
-    justify-content: stretch;
-    margin-bottom: 18px;
+  .catalog-page {
+  --overlap: 48px;
   }
 
-  .search {
-    width: 100%;
+  .category-button.active,
+  .category-button.active:hover {
+    border-color: var(--hero-bg);
   }
 
   .product-grid {
@@ -563,6 +1101,37 @@ function formatRupiah(value) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .starburst {
+    animation: none;
+  }
+
+  .hero,
+  .theme-toggle,
+  .theme-option,
+  .theme-check,
+  .search,
+  .category-button,
+  .product-card .product-name,
+  .product-card .product-image :deep(.product-image-placeholder),
+  .error {
+    transition: none;
+  }
+
+  .theme-pop-enter-active,
+  .theme-pop-leave-active {
+    transition: none;
+  }
+
+  .product-card .product-image,
+  .product-card .product-image :deep(.product-image-file) {
+    transition: none;
+  }
+
+  .product-card:hover .product-image,
+  .product-card:hover .product-image :deep(.product-image-file) {
+    transform: none;
+  }
+
   .hero-enter-active,
   .hero-leave-active,
   .cards-enter-active,

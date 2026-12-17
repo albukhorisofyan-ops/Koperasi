@@ -6,6 +6,7 @@ import '@fontsource/playfair-display/400.css'
 import '@fontsource/playfair-display/600.css'
 import '@fontsource/playfair-display/700.css'
 import { apiClient } from '@/api/client'
+import { publicCheckoutApi } from '@/api/publicCheckout'
 import { CATEGORIES, resolveProductCategory } from '@/data/productCategories'
 import ProductImage from '@/utils/productImage'
 
@@ -163,6 +164,170 @@ const filtered = computed(() => {
 function formatRupiah(value) {
   return 'Rp ' + Number(value).toLocaleString('id-ID')
 }
+
+const MAX_ITEM_QUANTITY = 5
+const MAX_CART_TYPES = 5
+
+const cart = ref([])
+const cartOpen = ref(false)
+const isPurchasing = ref(false)
+const purchaseResult = ref(null)
+const purchaseError = ref('')
+
+const cartItemCount = computed(() =>
+  cart.value.reduce((total, item) => total + item.quantity, 0),
+)
+
+const cartTotal = computed(() =>
+  cart.value.reduce((total, item) => total + item.price * item.quantity, 0),
+)
+
+function isOutOfStock(product) {
+  return Number(product?.stock) <= 0
+}
+
+function maxQuantityForProduct(product) {
+  const stock = Number(product?.stock)
+  if (!Number.isFinite(stock)) return MAX_ITEM_QUANTITY
+  return Math.min(MAX_ITEM_QUANTITY, Math.max(0, stock))
+}
+
+function itemMaxQuantity(item) {
+  const currentProduct = products.value.find((product) => product.id === item.product_id)
+  const stock = currentProduct ? Number(currentProduct.stock) : Number(item.stock)
+  if (!Number.isFinite(stock)) return MAX_ITEM_QUANTITY
+  return Math.min(MAX_ITEM_QUANTITY, Math.max(0, stock))
+}
+
+function isCartAddDisabled(product) {
+  if (isOutOfStock(product)) return true
+
+  const existing = cart.value.find((item) => item.product_id === product.id)
+  if (existing) {
+    return existing.quantity >= maxQuantityForProduct(product)
+  }
+
+  return cart.value.length >= MAX_CART_TYPES
+}
+
+function addButtonTitle(product) {
+  if (isOutOfStock(product)) return 'Stok habis'
+  if (!isCartAddDisabled(product)) return undefined
+
+  const inCart = cart.value.some((item) => item.product_id === product.id)
+  return inCart ? 'Jumlah maksimal 5' : 'Maksimal 5 jenis barang'
+}
+
+function addToCart(product) {
+  if (isCartAddDisabled(product)) return
+
+  purchaseResult.value = null
+  purchaseError.value = ''
+
+  const existing = cart.value.find((item) => item.product_id === product.id)
+  if (existing) {
+    existing.quantity += 1
+    return
+  }
+
+  cart.value.push({
+    product_id: product.id,
+    name: product.name,
+    price: product.price,
+    stock: Number(product.stock),
+    quantity: 1,
+  })
+}
+
+function incrementCartItem(productId) {
+  const item = cart.value.find((entry) => entry.product_id === productId)
+  if (!item || item.quantity >= itemMaxQuantity(item)) return
+
+  purchaseResult.value = null
+  purchaseError.value = ''
+  item.quantity += 1
+}
+
+function decrementCartItem(productId) {
+  const index = cart.value.findIndex((entry) => entry.product_id === productId)
+  if (index === -1) return
+
+  purchaseResult.value = null
+  purchaseError.value = ''
+
+  if (cart.value[index].quantity > 1) {
+    cart.value[index].quantity -= 1
+  } else {
+    cart.value.splice(index, 1)
+  }
+}
+
+function removeCartItem(productId) {
+  purchaseResult.value = null
+  purchaseError.value = ''
+  cart.value = cart.value.filter((item) => item.product_id !== productId)
+}
+
+function clearCart() {
+  cart.value = []
+  purchaseResult.value = null
+  purchaseError.value = ''
+}
+
+function toggleCart() {
+  cartOpen.value = !cartOpen.value
+}
+
+function closeCart() {
+  cartOpen.value = false
+}
+
+function handleCartEscape(event) {
+  if (event.key === 'Escape' && cartOpen.value) {
+    cartOpen.value = false
+  }
+}
+
+async function handlePublicCheckout() {
+  if (isPurchasing.value || cart.value.length === 0) return
+
+  isPurchasing.value = true
+  purchaseResult.value = null
+  purchaseError.value = ''
+
+  try {
+    const items = cart.value.map((item) => ({
+      product_id: item.product_id,
+      quantity: item.quantity,
+    }))
+    const response = await publicCheckoutApi.checkout(items)
+    const transaction = response?.data ?? response?.transaction ?? response
+
+    purchaseResult.value = {
+      id: transaction?.id ?? response?.id ?? null,
+      total: transaction?.total ?? response?.total ?? cartTotal.value,
+    }
+    cart.value = []
+    await loadProducts()
+  } catch (error) {
+    if (error?.status === 404) {
+      purchaseError.value = 'Pembelian online belum aktif.'
+    } else {
+      purchaseError.value = error?.message || 'Pembelian gagal. Silakan coba lagi.'
+    }
+    await loadProducts()
+  } finally {
+    isPurchasing.value = false
+  }
+}
+
+onMounted(() => {
+  document.addEventListener('keydown', handleCartEscape)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', handleCartEscape)
+})
 </script>
 
 <template>
@@ -281,29 +446,41 @@ function formatRupiah(value) {
       <header class="catalog-header">
         <h2 class="catalog-title">Katalog</h2>
 
-        <div class="catalog-toolbar">
-          <div class="search-field">
-            <svg
-              class="search-icon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <circle cx="11" cy="11" r="6.5" />
-              <path d="m16 16 4 4" />
-            </svg>
-            <input
-              v-model="search"
-              type="search"
-              class="search"
-              placeholder="Cari nama barang..."
-              aria-label="Cari nama barang"
-            />
+        <div class="catalog-header-actions">
+          <div class="catalog-toolbar">
+            <div class="search-field">
+              <svg
+                class="search-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="6.5" />
+                <path d="m16 16 4 4" />
+              </svg>
+              <input
+                v-model="search"
+                type="search"
+                class="search"
+                placeholder="Cari nama barang..."
+                aria-label="Cari nama barang"
+              />
+            </div>
           </div>
+
+          <button
+            type="button"
+            class="cart-toggle"
+            aria-controls="catalog-cart-drawer"
+            :aria-expanded="cartOpen"
+            @click="toggleCart"
+          >
+            Keranjang ({{ cartItemCount }})
+          </button>
         </div>
       </header>
 
@@ -378,12 +555,148 @@ function formatRupiah(value) {
               <div class="card-caption">
                 <h2 class="product-name">{{ product.name }}</h2>
                 <p class="product-price">{{ formatRupiah(product.price) }}</p>
+                <button
+                  type="button"
+                  class="add-to-cart"
+                  :disabled="isCartAddDisabled(product)"
+                  :title="addButtonTitle(product)"
+                  @click="addToCart(product)"
+                >
+                  {{ isOutOfStock(product) ? 'Habis' : '+ Keranjang' }}
+                </button>
               </div>
             </article>
           </TransitionGroup>
         </section>
       </div>
     </main>
+
+    <Transition name="cart-fade">
+      <div
+        v-if="cartOpen"
+        class="cart-overlay"
+        aria-hidden="true"
+        @click="closeCart"
+      ></div>
+    </Transition>
+
+    <Transition name="cart-drawer">
+      <aside
+        v-if="cartOpen"
+        id="catalog-cart-drawer"
+        class="cart-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="catalog-cart-title"
+      >
+        <header class="cart-drawer-header">
+          <h2 id="catalog-cart-title" class="cart-drawer-title">Keranjang</h2>
+          <button
+            type="button"
+            class="cart-close"
+            aria-label="Tutup keranjang"
+            @click="closeCart"
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m6 6 12 12" />
+              <path d="m18 6-12 12" />
+            </svg>
+          </button>
+        </header>
+
+        <div class="cart-drawer-body">
+          <div v-if="purchaseResult" class="cart-success" role="status">
+            <p class="cart-success-title">Pembelian berhasil</p>
+            <p class="cart-success-line">Nomor transaksi: {{ purchaseResult.id }}</p>
+            <p class="cart-success-line">Total: {{ formatRupiah(purchaseResult.total) }}</p>
+          </div>
+
+          <p v-if="purchaseError" class="cart-error" role="alert">{{ purchaseError }}</p>
+
+          <p v-if="cart.length === 0 && !purchaseResult" class="cart-empty">
+            Keranjang masih kosong.
+          </p>
+
+          <ul v-else-if="cart.length > 0" class="cart-list">
+            <li v-for="item in cart" :key="item.product_id" class="cart-item">
+              <div class="cart-item-info">
+                <p class="cart-item-name">{{ item.name }}</p>
+                <p class="cart-item-price">{{ formatRupiah(item.price) }}</p>
+              </div>
+
+              <div class="cart-item-controls">
+                <div class="qty-control" role="group" :aria-label="`Jumlah ${item.name}`">
+                  <button
+                    type="button"
+                    class="qty-button"
+                    :disabled="isPurchasing"
+                    :aria-label="`Kurangi jumlah ${item.name}`"
+                    @click="decrementCartItem(item.product_id)"
+                  >
+                    -
+                  </button>
+                  <span class="qty-value">{{ item.quantity }}</span>
+                  <button
+                    type="button"
+                    class="qty-button"
+                    :disabled="isPurchasing || item.quantity >= itemMaxQuantity(item)"
+                    :aria-label="`Tambah jumlah ${item.name}`"
+                    @click="incrementCartItem(item.product_id)"
+                  >
+                    +
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  class="cart-remove"
+                  :disabled="isPurchasing"
+                  :aria-label="`Hapus ${item.name} dari keranjang`"
+                  @click="removeCartItem(item.product_id)"
+                >
+                  Hapus
+                </button>
+              </div>
+
+              <p class="cart-item-subtotal">{{ formatRupiah(item.price * item.quantity) }}</p>
+            </li>
+          </ul>
+        </div>
+
+        <footer class="cart-drawer-footer">
+          <div class="cart-total-row">
+            <span>Total</span>
+            <strong>{{ formatRupiah(cartTotal) }}</strong>
+          </div>
+
+          <div class="cart-actions">
+            <button
+              type="button"
+              class="cart-clear"
+              :disabled="cart.length === 0 || isPurchasing"
+              @click="clearCart"
+            >
+              Kosongkan
+            </button>
+            <button
+              type="button"
+              class="cart-buy"
+              :disabled="cart.length === 0 || isPurchasing"
+              @click="handlePublicCheckout"
+            >
+              {{ isPurchasing ? 'Memproses...' : 'Beli' }}
+            </button>
+          </div>
+        </footer>
+      </aside>
+    </Transition>
   </div>
 </template>
 
@@ -1151,6 +1464,499 @@ function formatRupiah(value) {
 
   .cards-enter-from,
   .cards-leave-to {
+    transform: none;
+  }
+}
+
+/* Tombol keranjang dan pembelian katalog */
+.catalog-header-actions {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.catalog-header-actions .catalog-toolbar,
+.catalog-header-actions .search-field {
+  min-width: 0;
+}
+
+.cart-toggle,
+.add-to-cart {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 300ms ease,
+    color 300ms ease,
+    border-color 300ms ease,
+    opacity 300ms ease;
+}
+
+.cart-toggle {
+  flex: 0 0 auto;
+  padding: 12px 18px;
+  border: 1px solid var(--hero-bg);
+  border-radius: 999px;
+  background: var(--tint);
+  color: var(--hero-bg);
+  font-size: 0.88rem;
+  white-space: nowrap;
+}
+
+.cart-toggle:hover,
+.cart-toggle[aria-expanded='true'] {
+  background: var(--hero-bg);
+  color: var(--on-primary);
+}
+
+.add-to-cart {
+  align-self: flex-start;
+  margin-top: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--hero-bg);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--hero-bg) 7%, var(--tint));
+  color: var(--hero-bg);
+  font-size: 0.82rem;
+  line-height: 1.2;
+}
+
+.add-to-cart:hover:not(:disabled) {
+  background: var(--hero-bg);
+  color: var(--on-primary);
+}
+
+.add-to-cart:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.cart-toggle:focus-visible,
+.add-to-cart:focus-visible,
+.cart-close:focus-visible,
+.qty-button:focus-visible,
+.cart-remove:focus-visible,
+.cart-clear:focus-visible,
+.cart-buy:focus-visible {
+  outline: 2px solid var(--hero-bg);
+  outline-offset: 2px;
+}
+
+/* Panel keranjang */
+.cart-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: color-mix(in srgb, var(--hero-bg) 42%, transparent);
+}
+
+.cart-fade-enter-active,
+.cart-fade-leave-active {
+  transition: opacity 220ms ease;
+}
+
+.cart-fade-enter-from,
+.cart-fade-leave-to {
+  opacity: 0;
+}
+
+.cart-drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 55;
+  width: min(420px, 100vw);
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  border-left: 1px solid color-mix(in srgb, var(--hero-bg) 20%, transparent);
+  background: var(--tint);
+  color: var(--hero-bg);
+  box-shadow: -18px 0 40px color-mix(in srgb, var(--hero-bg) 28%, transparent);
+  transition:
+    background-color 300ms ease,
+    color 300ms ease;
+}
+
+.cart-drawer-enter-active,
+.cart-drawer-leave-active {
+  transition:
+    transform 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 220ms ease;
+}
+
+.cart-drawer-enter-from,
+.cart-drawer-leave-to {
+  opacity: 0.8;
+  transform: translateX(100%);
+}
+
+.cart-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 22px 22px 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--hero-bg) 18%, transparent);
+}
+
+.cart-drawer-title {
+  margin: 0;
+  color: var(--hero-bg);
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.cart-close {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--hero-bg) 28%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--hero-bg);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    background-color 300ms ease,
+    color 300ms ease,
+    border-color 300ms ease;
+}
+
+.cart-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.cart-close:hover {
+  border-color: var(--hero-bg);
+  background: var(--hero-bg);
+  color: var(--on-primary);
+}
+
+.cart-drawer-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 18px 22px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cart-success,
+.cart-error {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.cart-success {
+  background: var(--hero-bg);
+  color: var(--on-primary);
+  box-shadow: 0 6px 0 color-mix(in srgb, var(--hero-bg) 22%, transparent);
+}
+
+.cart-success p {
+  margin: 0;
+}
+
+.cart-success-title {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.cart-success-line + .cart-success-line,
+.cart-success-title + .cart-success-line {
+  margin-top: 4px;
+}
+
+.cart-error {
+  border-left: 4px solid var(--hero-bg);
+  background: color-mix(in srgb, var(--hero-bg) 12%, var(--tint));
+  color: var(--hero-bg);
+  font-weight: 600;
+}
+
+.cart-empty {
+  margin: 8px 0 0;
+  color: color-mix(in srgb, var(--hero-bg) 68%, transparent);
+  font-size: 0.95rem;
+}
+
+.cart-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cart-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 14px;
+  padding: 14px;
+  border: 1px solid color-mix(in srgb, var(--hero-bg) 18%, transparent);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--hero-bg) 6%, var(--tint));
+  transition:
+    background-color 300ms ease,
+    border-color 300ms ease;
+}
+
+.cart-item-info {
+  min-width: 0;
+}
+
+.cart-item-name {
+  margin: 0;
+  color: var(--hero-bg);
+  font-size: 0.96rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.cart-item-price {
+  margin: 3px 0 0;
+  color: color-mix(in srgb, var(--hero-bg) 68%, transparent);
+  font-size: 0.8rem;
+}
+
+.cart-item-controls {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.qty-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qty-button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--hero-bg) 28%, transparent);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--hero-bg) 8%, var(--tint));
+  color: var(--hero-bg);
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 300ms ease,
+    color 300ms ease,
+    border-color 300ms ease,
+    opacity 300ms ease;
+}
+
+.qty-button:hover:not(:disabled) {
+  border-color: var(--hero-bg);
+  background: var(--hero-bg);
+  color: var(--on-primary);
+}
+
+.qty-button:disabled,
+.cart-remove:disabled,
+.cart-clear:disabled,
+.cart-buy:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.qty-value {
+  min-width: 24px;
+  color: var(--hero-bg);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.cart-remove {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--hero-bg);
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 300ms ease,
+    color 300ms ease,
+    opacity 300ms ease;
+}
+
+.cart-remove:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--hero-bg) 12%, transparent);
+}
+
+.cart-item-subtotal {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--hero-bg) 14%, transparent);
+  color: var(--hero-bg);
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.cart-drawer-footer {
+  padding: 16px 22px 22px;
+  border-top: 1px solid color-mix(in srgb, var(--hero-bg) 18%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cart-total-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--hero-bg);
+  font-size: 0.95rem;
+}
+
+.cart-total-row strong {
+  font-size: 1.12rem;
+}
+
+.cart-actions {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+}
+
+.cart-clear,
+.cart-buy {
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-family: 'Playfair Display', Georgia, serif;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 300ms ease,
+    color 300ms ease,
+    border-color 300ms ease,
+    opacity 300ms ease;
+}
+
+.cart-clear {
+  border: 1px solid color-mix(in srgb, var(--hero-bg) 32%, transparent);
+  background: transparent;
+  color: var(--hero-bg);
+}
+
+.cart-clear:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--hero-bg) 12%, transparent);
+}
+
+.cart-buy {
+  border: 1px solid var(--hero-bg);
+  background: var(--hero-bg);
+  color: var(--on-primary);
+}
+
+.cart-buy:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--hero-bg) 86%, var(--accent));
+}
+
+@media (max-width: 760px) {
+  .catalog-header-actions {
+    width: 100%;
+    gap: 10px;
+  }
+
+  .catalog-header-actions .catalog-toolbar {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .catalog-header-actions .search-field {
+    width: 100%;
+  }
+
+  .cart-toggle {
+    padding: 11px 14px;
+    font-size: 0.82rem;
+  }
+
+  .cart-drawer {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    max-height: min(86vh, 720px);
+    border-left: 0;
+    border-top: 1px solid color-mix(in srgb, var(--hero-bg) 20%, transparent);
+    border-radius: 22px 22px 0 0;
+    box-shadow: 0 -18px 40px color-mix(in srgb, var(--hero-bg) 28%, transparent);
+  }
+
+  .cart-drawer-enter-from,
+  .cart-drawer-leave-to {
+    transform: translateY(100%);
+  }
+
+  .cart-drawer-header {
+    padding: 18px 18px 14px;
+  }
+
+  .cart-drawer-body {
+    padding: 16px 18px;
+  }
+
+  .cart-drawer-footer {
+    padding: 14px 18px 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cart-toggle,
+  .add-to-cart,
+  .cart-close,
+  .qty-button,
+  .cart-remove,
+  .cart-clear,
+  .cart-buy,
+  .cart-drawer,
+  .cart-item {
+    transition: none;
+  }
+
+  .cart-fade-enter-active,
+  .cart-fade-leave-active,
+  .cart-drawer-enter-active,
+  .cart-drawer-leave-active {
+    transition: none;
+  }
+
+  .cart-drawer-enter-from,
+  .cart-drawer-leave-to {
+    opacity: 1;
     transform: none;
   }
 }

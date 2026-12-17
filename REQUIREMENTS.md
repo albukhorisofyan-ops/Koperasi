@@ -3,18 +3,20 @@
 ## 1. Tujuan
 Sistem POS (Point of Sales) untuk koperasi kampus. Admin/Kasir memproses
 penjualan, mengelola barang dan stok, serta melihat riwayat transaksi.
-Pelanggan dapat melihat katalog barang dan sisa stok tanpa perlu login.
+Pelanggan dapat melihat katalog barang dan sisa stok tanpa perlu login, serta
+dapat membeli dari katalog bila checkout publik opsional diaktifkan
+(`PUBLIC_CHECKOUT_ENABLED=true`). Pembayaran disimulasikan.
 
 Fokus utama tetap **integritas stok**: checkout bersifat all-or-nothing dan
 tidak boleh menghasilkan stok negatif. Perubahan kebutuhan pada versi ini
 adalah pemisahan akses antara Admin/Kasir yang wajib login dan Pelanggan yang
-hanya boleh melihat katalog.
+mengakses katalog publik (serta checkout publik opsional).
 
 ## 2. Aktor dan Hak Akses
 | Aktor | Login | Hak akses |
 |---|---|---|
 | **Admin/Kasir** | Wajib, memakai Laravel Sanctum | Checkout, kelola barang dan stok, lihat riwayat transaksi, menjalankan demo |
-| **Pelanggan** | Tidak perlu login | Hanya melihat daftar barang aktif beserta harga dan sisa stok |
+| **Pelanggan** | Tidak perlu login | Melihat daftar barang aktif beserta harga dan sisa stok; checkout publik hanya jika `PUBLIC_CHECKOUT_ENABLED` aktif (pembayaran disimulasikan) |
 
 Catatan:
 - Hanya ada **satu peran internal**, yaitu Admin/Kasir. Tidak ada pemisahan
@@ -30,8 +32,12 @@ Catatan:
 ### 3.1 Pelanggan (tanpa login)
 1. **Katalog publik**: menampilkan nama, harga, dan sisa stok barang aktif.
 2. **Pencarian nama barang** (opsional): membantu pelanggan menemukan barang.
-3. **Hanya baca**: pelanggan tidak dapat menambah ke keranjang, checkout,
-   mengubah barang, menambah stok, atau melihat riwayat transaksi.
+3. **Checkout publik opsional**: pelanggan dapat membeli dari katalog melalui
+   `POST /api/public/checkout` **hanya jika** `PUBLIC_CHECKOUT_ENABLED=true`
+   (`config('koperasi.public_checkout')`). Pembayaran disimulasikan. Jika
+   nonaktif, endpoint mengembalikan 404 tanpa memproses apa pun. Pelanggan tetap
+   tidak dapat mengubah barang, menambah stok, melihat riwayat transaksi, atau
+   mengakses endpoint checkout kasir.
 
 ### 3.2 Admin/Kasir (wajib login)
 1. **Login**: memakai email dan password, menghasilkan token Sanctum.
@@ -76,18 +82,22 @@ Catatan:
 - Endpoint publik hanya:
   - `GET /api/products` untuk katalog pelanggan,
   - `POST /api/login` untuk login Admin/Kasir,
-  - `GET /api/ping` sebagai health check tanpa data sensitif.
+  - `GET /api/ping` sebagai health check tanpa data sensitif,
+  - `POST /api/public/checkout` (opsional, hanya aktif jika
+    `PUBLIC_CHECKOUT_ENABLED=true`, throttle 20/menit) untuk checkout katalog
+    oleh guest dengan pembayaran disimulasikan.
 - Semua endpoint lain wajib memakai middleware `auth:sanctum`.
-- Pelanggan tidak boleh mengakses checkout, kelola barang, riwayat transaksi,
-  simulasi pembeli online, atau demo edge case.
+- Pelanggan tidak boleh mengakses checkout kasir (`/api/checkout`), kelola
+  barang, riwayat transaksi, simulasi pembeli online, atau demo edge case.
 - Login gagal harus mengembalikan pesan umum (tidak membocorkan apakah email
   terdaftar atau tidak).
 - Percobaan login dibatasi (rate limit) untuk mengurangi brute force.
 - Route guard di frontend hanya untuk kenyamanan UI. Sumber kebenaran otorisasi
   tetap middleware backend.
-- **`CheckoutService` tidak boleh diubah.** Autentikasi dilakukan di route dan
-  middleware, bukan di dalam service. Jangan menambahkan parameter user/actor
-  ke `CheckoutService`.
+- **`CheckoutService` tidak boleh diubah.** Autentikasi dan pengecekan config
+  checkout publik dilakukan di route/middleware, bukan di dalam service. Jangan
+  menambahkan parameter user/actor ke `CheckoutService`; checkout publik memakai
+  method `checkout()` yang sama.
 - Riwayat transaksi bersifat global untuk semua Admin/Kasir. Tidak ada kolom
   `user_id` di tabel `transactions`. Menambahkan kolom tersebut memerlukan
   perubahan alur checkout di luar `CheckoutService` dan tidak diminta, sehingga
@@ -104,10 +114,14 @@ barang ke-4 habis karena dibeli lewat simulasi pembelian online.
 - Dua checkout bersamaan untuk stok terakhir: hanya satu yang berhasil.
 
 **Catatan peran:**
-- Checkout hanya bisa dipicu oleh Admin/Kasir yang sudah login.
+- Checkout kasir (`/api/checkout`) hanya bisa dipicu oleh Admin/Kasir yang sudah
+  login. Checkout publik opsional dapat dipicu guest melalui
+  `/api/public/checkout` hanya jika `PUBLIC_CHECKOUT_ENABLED` aktif, dengan
+  pembayaran disimulasikan.
 - Endpoint simulasi pembelian online dan demo edge case hanya bisa diakses
   Admin/Kasir.
-- Logika inti pada `CheckoutService` tetap sama seperti versi sebelumnya.
+- Logika inti pada `CheckoutService` tetap sama seperti versi sebelumnya dan
+  tidak diubah.
 
 ## 7. Acceptance Criteria
 
@@ -132,6 +146,9 @@ barang ke-4 habis karena dibeli lewat simulasi pembelian online.
 - [X] Tidak ada registrasi publik dan tidak ada kolom role di database.
 - [X] `CheckoutService` tidak berubah dan seluruh tes checkout lama tetap lulus
       setelah autentikasi ditambahkan.
+- [X] Checkout publik hanya aktif jika `PUBLIC_CHECKOUT_ENABLED=true`; jika
+      nonaktif mengembalikan 404 dan stok tetap. Pembayaran disimulasikan dan
+      `CheckoutService` tetap tidak berubah.
 
 ## 8. Batasan Teknis
 - Arsitektur 3-tier: Vue (klien), Laravel REST API (MVC), MySQL (InnoDB).
@@ -146,5 +163,6 @@ barang ke-4 habis karena dibeli lewat simulasi pembelian online.
 
 ## 9. Di Luar Cakupan
 Registrasi publik, akun pelanggan, multi-role atau pemisahan role admin/kasir,
-reset password, verifikasi email, login OAuth/sosial, pembayaran digital, cetak
-struk fisik, laporan keuangan lanjutan, dan audit trail per pengguna.
+reset password, verifikasi email, login OAuth/sosial, pembayaran digital nyata
+(pembayaran checkout publik disimulasikan), cetak struk fisik, laporan keuangan
+lanjutan, dan audit trail per pengguna.

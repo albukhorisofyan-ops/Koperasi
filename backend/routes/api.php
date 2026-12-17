@@ -4,8 +4,10 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\DemoController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\PublicCheckoutController;
 use App\Http\Controllers\SimulationController;
 use App\Http\Controllers\TransactionController;
+use App\Http\Middleware\EnsurePublicCheckoutEnabled;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/ping', function () {
@@ -14,6 +16,10 @@ Route::get('/ping', function () {
 
 // Public catalog (Pelanggan)
 Route::get('/products', [ProductController::class, 'index']);
+
+// Optional public catalog checkout (Pelanggan)
+Route::post('/public/checkout', [PublicCheckoutController::class, 'checkout'])
+    ->middleware([EnsurePublicCheckoutEnabled::class, 'throttle:20,1']);
 
 // Admin/Kasir authentication
 Route::post('/login', [AuthController::class, 'login'])

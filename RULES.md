@@ -26,11 +26,15 @@ Rujukan: REQUIREMENTS.md, ARCHITECTURE.md, TASKS.md.
 1. Hanya ada SATU peran internal: **Admin/Kasir**. Jangan menambahkan kolom
    `role`, tabel `roles`, gate, atau policy berbasis role.
 2. **Pelanggan adalah guest.** Jangan membuat akun, tabel, atau model khusus
-   pelanggan. Pelanggan hanya boleh mengakses katalog publik.
+   pelanggan. Pelanggan hanya boleh mengakses katalog publik dan, hanya jika
+   `PUBLIC_CHECKOUT_ENABLED` (`config('koperasi.public_checkout')`) aktif,
+   checkout publik dari katalog. Pembayaran disimulasikan.
 3. Endpoint publik hanya:
    - `GET /api/products`
    - `POST /api/login`
    - `GET /api/ping` (health check tanpa data sensitif)
+   - `POST /api/public/checkout` (hanya jika config `public_checkout` aktif;
+     nonaktif wajib 404 sebelum memproses apa pun; throttle 20/menit)
    Semua endpoint lain WAJIB memakai middleware `auth:sanctum`.
 4. Login memakai Laravel Sanctum dengan token Bearer. Jangan mengganti ke
    session cookie, JWT pihak ketiga, atau mekanisme lain tanpa persetujuan.
@@ -52,8 +56,10 @@ Rujukan: REQUIREMENTS.md, ARCHITECTURE.md, TASKS.md.
     (`ADMIN_EMAIL`, `ADMIN_PASSWORD`) dengan nilai default khusus demo.
 13. Route guard frontend hanya untuk UX. Jangan mengandalkan guard untuk
     keamanan; backend tetap sumber kebenaran.
-14. `CheckoutService` tidak boleh diubah untuk kebutuhan autentikasi. Proteksi
-    checkout dilakukan di route/middleware, bukan di dalam service.
+14. `CheckoutService` tidak boleh diubah untuk kebutuhan autentikasi maupun
+    checkout publik. Proteksi dan pengecekan `public_checkout` dilakukan di
+    route/middleware; checkout publik tetap memanggil `CheckoutService::checkout`
+    yang sama.
 
 ## 3. Aturan Keamanan dan Validasi
 1. Jangan percaya data dari klien. Harga, subtotal, dan total SELALU dihitung
@@ -118,7 +124,7 @@ Rujukan: REQUIREMENTS.md, ARCHITECTURE.md, TASKS.md.
    terpisah dan bersihkan data sesuai pola tes yang ada.
 
 ## 6. Larangan Perubahan
-1. Jangan mengubah `CheckoutService`.
+1. Jangan mengubah `CheckoutService` (termasuk untuk checkout publik opsional).
 2. Jangan menambahkan role, tabel role, atau registrasi publik.
 3. Jangan membuka endpoint admin tanpa `auth:sanctum`.
 4. Jangan menambahkan `user_id` ke `transactions` hanya untuk audit; itu di
